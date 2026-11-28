@@ -72,6 +72,12 @@ for (const [dir, pre] of [[ED, ""], [join(ED, "stories"), "story-"]]) if (exists
   const at = st ? `earth/${st.chapters[Math.floor(st.chapters.length / 2)].ma}` : m[1]; // a story: the globe of its middle chapter
   items.push({ sec: "earth", id: pre + slug, page: "index.html?theme=sage", hash: at, kicker, kick: kicker, title: unesc(h.match(/<h1>([^<]*)/)?.[1] || slug), tag: u?.tagline || "", line: u ? open : first(unesc(h.match(/<p class="lede">([^<]*)/)?.[1] || "")) });
 }
+// The universe film (/universe/) and its stories (/universe/stories/): a frame of each, the film at the young Milky Way and the stories at the
+// giant planets, under a dark caption in the film's own colours. Their pages are hand-written; tools/deploy.sh adds each picture's fingerprint.
+items.push({ sec: "universe", id: "universe", page: "universe/", hash: "9", style: "space", kicker: "The universe · artist's impression", title: "Before the Earth",
+  line: "From the Big Bang to the birth of the Earth: 9.2 billion years in ten animated scenes, each with its sources.", yrs: "13.8–4.57", unit: "billion years ago" });
+items.push({ sec: "universe", id: "stories", page: "universe/stories/", hash: "planets/2", style: "space", wait: 3000, kicker: "The universe · six animated stories", title: "How big, how near, how many",
+  line: "The Earth beside the other planets, the Sun beside other stars, the nearest stars and galaxies, how big the universe is, and the planets of other stars." });
 let todo = items.filter((it) => !ONLY.length || ONLY.includes(it.sec));
 if (!SAMPLE && !process.argv.includes("--force")) todo = todo.filter((it) => !existsSync(join(OUT, it.sec, `${it.id}.jpg`))); // a run that stopped picks up where it left off
 const [SH, OF] = arg("--shard", "1/1").split("/").map(Number); // --shard 2/3: every third page, from the second, to run three at once
@@ -143,22 +149,30 @@ const STYLES = { card: `
   #ogcap .y small { display: block; margin-top: 8px; font: 600 18px/1 Inter, sans-serif; letter-spacing: 0; }`,
   bare: `
   #ogcap { display: none !important; }`,
+  space: `
+  #cap, #impr, .impr, #sub, #end, #nogl, #picker, #zoomer { display: none !important; }
+  #gl { transform: translateX(-60px) scale(1.11); }
+  #ogcap { color: #f4efe6; }
+  #ogcap::before { background: linear-gradient(90deg, #04060c 0, rgba(4,6,12,.94) 380px, rgba(4,6,12,0) 640px); }
+  #ogcap .k { color: #ffd27a; } #ogcap p { color: #c3beb2; } #ogcap .u { color: #8b877d; } #ogcap .y { color: #ffd27a; }
+  #ogcap .y small { display: block; margin-top: 8px; font: 600 18px/1 Inter, sans-serif; letter-spacing: 0; }`,
 };
-STYLES.globe = STYLES.note + STYLES.globe; // the Earth: the same paper, over the globe (drawn in a larger window, so the globe fills more of it)
-const BOXES = { card: [452, 36, W - 28, H - 36], note: [440, 60, W - 50, H - 40], bare: [28, 28, W - 28, H - 28] };
-const styleOf = (it) => arg("--style", it.sec === "realms" ? "note" : it.sec === "earth" ? "globe" : "card");
+STYLES.globe = STYLES.note + STYLES.globe; STYLES.space = STYLES.note + STYLES.space; // the Earth: the same paper, over the globe (drawn in a larger window, so the globe fills more of it)
+const BOXES = { card: [452, 36, W - 28, H - 36], note: [440, 60, W - 50, H - 40], bare: [28, 28, W - 28, H - 28], space: [440, 60, W - 50, H - 40] };
+const styleOf = (it) => arg("--style", it.style || (it.sec === "realms" ? "note" : it.sec === "earth" ? "globe" : "card"));
 const boxOf = (it) => (arg("--box", "") ? arg("--box").split(",").map(Number) : BOXES[styleOf(it)]);
 const setup = `(() => { if (document.getElementById("ogcap")) return; const s = document.createElement("style"); s.id = "ogstyle"; document.head.append(s);
-  const d = document.createElement("div"); d.id = "ogcap"; d.innerHTML = '<div class="b"><img src="logo.png" alt="">THE WORLD ATLAS</div><div class="t"><div class="k"></div><h1></h1><div class="g"></div><p></p></div><div class="y"></div><div class="u">worldatlas.site</div>'; document.body.append(d); })()`;
+  const d = document.createElement("div"); d.id = "ogcap"; d.innerHTML = '<div class="b"><img src="/logo.png" alt="">THE WORLD ATLAS</div><div class="t"><div class="k"></div><h1></h1><div class="g"></div><p></p></div><div class="y"></div><div class="u">worldatlas.site</div>'; document.body.append(d); })()`;
 // note: the kicker ("Realm · approximate borders · 1574–1708") splits into its label and the years, which get the numerals
 const caption = (it) => { const st = styleOf(it), parts = it.kicker ? it.kicker.split(" · ") : [], yrs = (st === "note" || st === "globe") && parts.length > 1 && /\d/.test(parts.at(-1)) ? parts.pop().replace(/ \(.*\)$/, "") : "";
   const yl = st === "globe" ? yrs.replace(/ to /, "–").replace(/ (?:billion |million )?years ago$/, "").length : yrs.length;
-  const kick = (st === "note" || st === "globe") && it.kicker ? parts.join(", ") : it.kick;
+  const kick = st === "space" ? it.kicker.replaceAll(" · ", ", ") : (st === "note" || st === "globe") && it.kicker ? parts.join(", ") : it.kick;
+  const yhtml = st === "space" ? (it.yrs ? `${it.yrs}<small>${it.unit}</small>` : "") : st === "globe" ? yrs.replace(/ to /, "–").replace(/ ((?:billion |million )?years ago)$/, "<small>$1</small>") : yrs;
   return `(() => { document.getElementById("ogstyle").textContent = ${JSON.stringify(HIDE + STYLES[st])};
   const c = document.getElementById("ogcap"), h = c.querySelector("h1"), y = c.querySelector(".y"); c.querySelector(".k").textContent = ${JSON.stringify(kick)}; h.textContent = ${JSON.stringify(it.title)};
   h.className = ${JSON.stringify(it.title)}.length > 44 ? "s" : ${JSON.stringify(it.title)}.length > 24 ? "m" : ""; c.querySelector("p").textContent = ${JSON.stringify(it.line)}; c.querySelector(".g").textContent = ${JSON.stringify(it.tag || "")};
-  h.style.fontSize = ""; if (${(st === "note" || st === "globe")}) for (const z of [48, 40, 34, 29, 25, 22]) { if (h.offsetHeight <= 182 && h.scrollWidth <= h.clientWidth) break; h.style.fontSize = z + "px"; } // the whole name, never cut off
-  y.innerHTML = ${JSON.stringify(st === "globe" ? yrs.replace(/ to /, "–").replace(/ ((?:billion |million )?years ago)$/, "<small>$1</small>") : yrs)}; y.className = "y" + (${yl} > 13 ? " s" : ${yl} > 9 ? " m" : ""); })()`; };
+  h.style.fontSize = ""; if (${(st === "note" || st === "globe" || st === "space")}) for (const z of [48, 40, 34, 29, 25, 22]) { if (h.offsetHeight <= 182 && h.scrollWidth <= h.clientWidth) break; h.style.fontSize = z + "px"; } // the whole name, never cut off
+  y.innerHTML = ${JSON.stringify(yhtml)}; y.className = "y" + (${st === "space" ? (it.yrs || "").length : yl} > 13 ? " s" : ${st === "space" ? (it.yrs || "").length : yl} > 9 ? " m" : ""); })()`; };
 // settled: the loading note is gone, the fonts are in, and nothing has been fetched for a moment (borders, a war's layers)
 const settle = async (min) => { await sleep(min); for (let i = 0; i < 40; i++) { const ok = await js(`(async () => { await document.fonts.ready; const n = performance.getEntriesByType("resource").length; await new Promise((r) => setTimeout(r, 450)); return !document.querySelector("#loading") && performance.getEntriesByType("resource").length === n; })()`); if (ok) return; } };
 
@@ -189,7 +203,7 @@ const draw = async (it) => {
   if (it.sec === "realms") { const bb = await js("window.atlasSelBox ? window.atlasSelBox() : null"); // the realm's own shape, filling about 60% of the room
     if (bb && bb[0][0] <= bb[1][0]) { focus = [bb[0], bb[1], [bb[0][0], bb[1][1]], [bb[1][0], bb[0][1]]]; zin = 24; area = bb[2]; } else console.log(`og: ${it.id}: ${bb ? "crosses the date line" : "no shape on the map"}; the atlas's own view is used`); } // 24: as close as the atlas itself goes
   if (focus?.length) await js(`${FRAME}(${JSON.stringify(focus)}, ${JSON.stringify(boxOf(it))}, ${zin}, ${area})`);
-  await sleep(450); // the map's cross-fade, and the redraw after the move
+  await sleep(450 + (it.wait || 0)); // the map's cross-fade, and the redraw after the move (a story: until its chapter has settled)
   const shot = await cdp("Page.captureScreenshot", { format: "jpeg", quality: 78, clip: { x: 0, y: 0, width: W * big, height: H * big, scale: 1 / big } });
   const file = join(OUT, it.sec, `${it.id}.jpg`); mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, Buffer.from(shot.data, "base64")); };
 for (const it of todo) {

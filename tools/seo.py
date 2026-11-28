@@ -6,7 +6,11 @@ crawler sees a single page. This step writes a plain HTML page for every empire,
 ancient site, with its text, structured data and a button that opens the atlas at the same view:
 
   /empires/<id>/  /wars/<id>/  /moments/<id>/  /eras/<year>/  /realms/<name>/  /sites/<id>/   (+ an index for each)
+  /earth/<period>/  /earth/stories/<id>/   (the Earth before 10,000 BCE, for the share button on its side of the atlas)
   /sitemap.xml (index of one sitemap per section)   /llms.txt   /404.html
+
+The hand-written pages (the universe film and its stories under /universe/, the size galleries under /earth-life-sizes/) are listed
+in the sitemap and llms.txt too, with their titles and lines read from their own files and scripts (universe_lists below).
 
 Reads public/data (content.json, clio/index.json, media.json, sites.json, commons.json). The output is not
 committed (see .gitignore): tools/deploy.sh runs this on the exported release, and you can run it locally to look:
@@ -129,6 +133,7 @@ def page(path, title, description, body, crumbs=(), image=None, image_alt="", js
     crumbs_html = " <span aria-hidden=\"true\">›</span> ".join(
         f'<a href="{esc(h)}">{esc(n)}</a>' for n, h in trail[:-1]) if len(trail) > 1 else ""
     nav = "".join(f'<a href="/{k}/">{esc(v)}</a>' for k, v in SECTIONS.items())
+    more = '<a href="/earth/">The ancient Earth</a><a href="/universe/">The universe before the Earth</a>'
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -163,7 +168,7 @@ def page(path, title, description, body, crumbs=(), image=None, image_alt="", js
 {f'<nav class="crumbs" aria-label="Breadcrumb">{crumbs_html}</nav>' if crumbs_html else ''}
 {body}
 </main>
-<footer class="foot"><p><a href="/">{NAME}</a>: an interactive map of world history from 10,000 BCE to today. Made by {AUTHOR}, inspired by <a href="https://www.bharatrajya.com/">Bharat Rajya</a>. <a href="/about/">About, sources and credits</a>.</p><nav aria-label="Browse">{nav}</nav></footer>
+<footer class="foot"><p><a href="/">{NAME}</a>: an interactive map of world history from 10,000 BCE to today. Made by {AUTHOR}, inspired by <a href="https://www.bharatrajya.com/">Bharat Rajya</a>. <a href="/about/">About, sources and credits</a>.</p><nav aria-label="Browse">{nav}{more}</nav></footer>
 <script src="/report/report.js" data-page="plain" defer></script>
 </body>
 </html>
@@ -243,6 +248,33 @@ def _src_txt(x):
 
 
 _RECON_SRC = {}
+
+
+def universe_lists(P):
+    """The universe film's ten scenes (SCENES in public/universe/universe.js), its stories (public/universe/stories.json, which name the
+    film's turning points) and the six stories of /universe/stories/ (stories.js): (link, title, line) each, for llms.txt. Read from the
+    scripts, so the lists follow them; a script whose shape changed stops the build here rather than listing nothing."""
+    U = os.path.join(P, "universe")
+    js = open(os.path.join(U, "universe.js"), encoding="utf-8").read()
+    block = js[js.index("const SCENES=["):js.index("const SHADERS=")]
+    scenes = [(f"/universe/#{i + 1}", t, l) for i, (t, l) in enumerate(re.findall(r"title:'([^']*)',\s*lede:'([^']*)'", block))]
+    films = [(f"/universe/#s/{x['id']}/1", x["title"], f"{x['range']}. {x['summary']}") for x in json.load(open(os.path.join(U, "stories.json"), encoding="utf-8"))["stories"]]
+    sj = open(os.path.join(U, "stories", "stories.js"), encoding="utf-8").read()
+    unq = lambda t: t.replace("\\'", "'")
+    stories = [(f"/universe/stories/#{i}/1", unq(t), unq(b)) for i, t, b in re.findall(r"id: '([\w-]+)', title: '((?:[^'\\]|\\.)*)'.*?\n\s*blurb: '((?:[^'\\]|\\.)*)'", sj)]
+    if len(scenes) != 10 or not films or len(stories) < 6:
+        sys.exit(f"seo: universe lists not read ({len(scenes)} scenes, {len(films)} film stories, {len(stories)} stories): has the shape of universe.js or stories.js changed?")
+    return scenes, films, stories
+
+
+def size_galleries(P):
+    """The size galleries (public/earth-life-sizes/ and one folder per period): (path, title, description) from each page's own head."""
+    out, D = [], os.path.join(P, "earth-life-sizes")
+    for sub in [""] + sorted(d + "/" for d in os.listdir(D) if os.path.isfile(os.path.join(D, d, "index.html"))):
+        h = open(os.path.join(D, sub, "index.html"), encoding="utf-8").read()
+        out.append((f"/earth-life-sizes/{sub}", html.unescape(re.search(r"<title>(.*?)(?: · The World Atlas)?</title>", h).group(1)),
+                    html.unescape(re.search(r'<meta name="description" content="([^"]*)"', h).group(1))))
+    return out
 
 
 def recon_sources(sp, rg, a, b):
@@ -889,6 +921,10 @@ def main():
              'region by region, at moments from 3000 BCE to today.</p>'
              f'<p><b>Before writing.</b> From 10,000 BCE the map shows the ice-age coastline, {n_cult} archaeological cultures and '
              f'{len(sites)} ancient sites, marked as known from archaeology.</p>'
+             '<p><b>Before people.</b> The same timeline runs back past 10,000 BCE to <a href="/earth/">the ancient Earth</a>: a globe of its '
+             'continents in every geological period from its formation 4.57 billion years ago, with stories of life and '
+             '<a href="/earth-life-sizes/">galleries of animals by size</a>. Before that, <a href="/universe/">a film of the universe</a> '
+             'runs from the Big Bang to the young Earth, beside <a href="/universe/stories/">six stories</a> about the planets, the stars and the galaxies.</p>'
              '<p>All historical borders are scholarly approximations. Areas with no recorded state are grey; peoples and polities missing from '
              'the border data appear as an approximate hatched layer.</p></section>')
     body += '<section><h2>Credits</h2>'
@@ -937,7 +973,8 @@ def main():
 
     # ---- 404 (a real "not found" also stops Cloudflare Pages serving the map for every unknown path)
     body404 = ('<h1>Page not found</h1><p class="lede">There is no page at this address. The map and every story start from the home page.</p>'
-               + cta("/", "Open the atlas") + links([(f"/{k}/", v, None) for k, v in SECTIONS.items()] + [("/about/", "About", None)], "Browse"))
+               + cta("/", "Open the atlas") + links([(f"/{k}/", v, None) for k, v in SECTIONS.items()]
+                                                    + [("/earth/", "The ancient Earth", None), ("/universe/", "The universe before the Earth", None), ("/about/", "About", None)], "Browse"))
     out.append(("/404.html", page("/404.html", f"Page not found | {NAME}", "This page isn't in the atlas.", body404, kind="website")
                 .replace('<link rel="canonical" href="https://www.worldatlas.site/404.html">\n', '<meta name="robots" content="noindex">\n')))
 
@@ -956,6 +993,12 @@ def main():
     estories = sorted(EH["stories"], key=lambda s: -s["from"])
     e_hash = lambda u: (lambda m: f"earth/{round(m, 1) if m >= 10 else round(m, 2):g}")((u["from"] + max(u["to"], join)) / 2)
     crumb = ("The ancient Earth", "/earth/")
+    galleries = size_galleries(P)
+    gallery_of = {}  # period id -> its gallery (the first gallery covers the Triassic and the Jurassic)
+    for g in galleries:
+        for u in EH["units"]:
+            if re.search(rf"\b{re.escape(u['name'])}\b", g[1]):
+                gallery_of.setdefault(u["id"], g)
     for i, u in enumerate(eunits):
         path, when, name = f"/earth/{u['id']}/", between(u["from"], u["to"]), u["name"]
         desc = clip(f"{name} ({when}): {sentences(u['world'], 2)}")
@@ -966,6 +1009,8 @@ def main():
                 body += f"<section><h2>{h}</h2><p>{esc(u[k])}</p></section>"
         if u.get("evidenceNote"):
             body += f'<section><h2>How we know</h2><p>{esc(u["evidenceNote"])}</p></section>'
+        if u["id"] in gallery_of:
+            body += links([gallery_of[u["id"]]], "Animals by size")
         body += links([(f"/earth/{x['id']}/", x["name"], between(x["from"], x["to"])) for x in eunits[max(0, i - 1):i] + eunits[i + 1:i + 2]], "Before and after")
         body += sources(u.get("sources"))
         emit("earth", path, ttl(f"The {name} ({when})", ": the ancient Earth"), desc, page(path, ttl(f"The {name} ({when})", ": the ancient Earth"), desc, body, [crumb, (name, path)],
@@ -982,7 +1027,10 @@ def main():
     desc = "The ancient Earth, from its formation 4.57 billion years ago to the first peoples: every geological period and six stories of life, each on a globe of its time."
     body = ('<h1>The ancient Earth</h1><p class="lede">' + esc(desc) + "</p>" + cta(app("earth/150"), "Open the globe")
             + links([(f"/earth/stories/{s['id']}/", s["title"], between(s["from"], s["to"])) for s in estories], "Stories")
-            + links([(f"/earth/{u['id']}/", u["name"], between(u["from"], u["to"])) for u in eunits], "Periods"))
+            + links([(f"/earth/{u['id']}/", u["name"], between(u["from"], u["to"])) for u in eunits], "Periods")
+            + links(galleries, "Animals by size")
+            + links([("/universe/", "The universe before the Earth", "A film from the Big Bang, 13.8 billion years ago, to the young Earth, in ten scenes"),
+                     ("/universe/stories/", "Stories of the universe", "Six animated stories: the planets, the stars, the nearest stars and galaxies, the size of the universe, exoplanets")], "Before the Earth"))
     pages["earth"].insert(0, ("/earth/", "The ancient Earth", desc))
     out.append(("/earth/", page("/earth/", ttl("The ancient Earth", ": periods and stories"), desc, body, [crumb], og_image("earth", "earth-history"), "A globe of the ancient Earth", (), "website")))
 
@@ -1021,12 +1069,13 @@ def main():
     # they cannot vouch for. "/" is the atlas itself: the Earth's past and World history under one timeline. World history on its own
     # (/world) is the frame inside it and is not listed.
     released = datetime.date.today().isoformat()
-    LIVE = {"/", "/earth-history/"}
+    LIVE = {"/", "/earth-history/", "/universe/", "/universe/stories/"}
     def urlset(items):
         return ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                 + "".join(f"<url><loc>{esc(SITE + p)}</loc>{f'<lastmod>{released}</lastmod>' if p in LIVE else ''}</url>\n" for p in items) + "</urlset>\n")
     maps = []
-    for sec, items in [("pages", ["/", "/earth-history/"] + [p for p, _, _ in pages["pages"]])] + [(k, [p for p, _, _ in pages[k]]) for k in ["earth"] + list(SECTIONS)]:
+    hand = ["/", "/earth-history/", "/universe/", "/universe/stories/"] + [g[0] for g in galleries]  # pages written by hand, not by this script
+    for sec, items in [("pages", hand + [p for p, _, _ in pages["pages"]])] + [(k, [p for p, _, _ in pages[k]]) for k in ["earth"] + list(SECTIONS)]:
         name = f"sitemap-{sec}.xml"
         open(os.path.join(P, name), "w", encoding="utf-8").write(urlset(items))
         maps.append(name)
@@ -1043,7 +1092,7 @@ def main():
          "it is the map of peoples, states and empires; before that, a globe of the ancient Earth. Every page below is plain HTML with "
          "the same text the map shows, and a link that opens the atlas at that view. Years are written as in the atlas: negative or BCE "
          f"years before the common era. Addresses on the atlas: {SITE}/#1492 opens a year, {SITE}/#earth/150 opens the Earth "
-         "150 million years ago.", ""]
+         f"150 million years ago. Before the Earth, {SITE}/universe/ is an animated film from the Big Bang to the young Earth.", ""]
     def sec(title, key, limit=None):
         L.append(f"## {title}")
         L.append("")
@@ -1055,10 +1104,24 @@ def main():
     sec("Empires", "empires")
     sec("Wars", "wars")
     sec("Moments that changed the world", "moments")
-    L += ["## Earth history", "",
-          f"- [Earth history]({SITE}/earth-history/): a globe of the ancient Earth from its formation 4.57 billion years ago to today: "
-          "how the continents moved (PALEOMAP, Scotese and Wright 2018, CC BY 4.0), what changed in every geological period, "
-          "when each group of living things first appeared, and step-by-step stories such as the Cambrian explosion and the Great Dying", ""]
+    L += ["## The ancient Earth", "",
+          f"- [The ancient Earth: all pages]({SITE}/earth/): every geological period from the Earth's formation 4.57 billion years ago to 10,000 BCE, "
+          "and six stories of life, each with a globe of its time (continents after PALEOMAP, Scotese and Wright 2018, CC BY 4.0)"]
+    L += [f"- [{t}]({SITE}{p}): {d.removeprefix(t + ': ')}" for p, t, d in pages["earth"][1:]]  # a period's line starts with its name and dates, already in the link
+    L += [f"- [{t}]({SITE}{p}): {d}" for p, t, d in galleries]
+    L += [f"- [Earth history]({SITE}/earth-history/): an older page of its own with a globe of the ancient Earth from its formation to today: "
+          "how the continents moved, what changed in every geological period, when each group of living things first appeared, and step-by-step "
+          "stories such as the Cambrian explosion and the Great Dying", ""]
+    scenes, films, ustories = universe_lists(P)
+    L += ["## The universe before the Earth", "",
+          f"- [The universe before the Earth]({SITE}/universe/): an animated film from the Big Bang, 13.8 billion years ago, to the birth of the Earth, "
+          "4.57 billion years ago, in ten scenes. Each scene says how sure the science is and cites its sources; the pictures are artist's impressions. "
+          f"{SITE}/universe/#3 opens the third scene."]
+    L += [f"- [Scene {i + 1}: {t}]({SITE}{p}): {d}" for i, (p, t, d) in enumerate(scenes)]
+    L += [f"- [{t}]({SITE}{p}): a story through the film's turning points. {d}" for p, t, d in films]
+    L += [f"- [Stories of the universe]({SITE}/universe/stories/): six animated stories about our place among the planets, the stars and the galaxies, each number with its source"]
+    L += [f"- [{t}]({SITE}{p}): {d}" for p, t, d in ustories]
+    L += [""]
     L += ["## About", "", f"- [About {NAME}]({SITE}/about/): made by {AUTHOR} ({EMAIL}), inspired by Bharat Rajya (bharatrajya.com); what the atlas shows and every credit", "",
           "## Optional", "",
           f"- [Every realm on the map]({SITE}/realms/): {len(R):,} states, countries and archaeological cultures with their territory through time",

@@ -67,6 +67,17 @@ for p in sys.argv[2:]:
     for f in ("universe.js", "universe.css", "../universe.css", "stories.js", "stories.css"): s = s.replace(f'"{f}"', f'"{f}?v={v}"')
     open(p, "w").write(s)
 PY
+# Share pictures named by the hand-written pages (the universe film and its stories, the size galleries): with each file's fingerprint, as
+# tools/seo.py gives the others, since pictures are kept for a day under their address and a redrawn one must show at once
+python3 -I - "$D/public" <<'PY'
+import glob, hashlib, re, sys
+P = sys.argv[1]
+for p in [f"{P}/universe/index.html", f"{P}/universe/stories/index.html"] + sorted(glob.glob(f"{P}/earth-life-sizes/**/index.html", recursive=True)):
+    s = open(p).read()
+    s, n = re.subn(r'(https://www\.worldatlas\.site(/og/[\w/-]+\.jpg))"', lambda m: f'{m.group(1)}?v={hashlib.md5(open(P + m.group(2), "rb").read()).hexdigest()[:8]}"', s)
+    if not n: sys.exit(f"{p}: expected a share picture")
+    open(p, "w").write(s)
+PY
 # The share dialog (share.js, share.css), on all three pages
 python3 -I - "$V" "$D/public/index.html" "$D/public/world.html" "$D/public/earth-history/index.html" <<'PY'
 import sys
