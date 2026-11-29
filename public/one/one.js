@@ -617,9 +617,12 @@ function drawTimeline(force) {
   if (near !== nearMile) { nearMile = near; S.dirty = true; document.querySelectorAll("#miles .mile, #mileMarks i").forEach((el) => el.classList.toggle("on", +el.dataset.m === near));
     const tb = $("#turn"); tb.hidden = near < 0; if (near >= 0) { const m = MILES[near], it = m.item; tb.innerHTML = `<span>TURNING POINT \u00b7 ${esc(ageParts(m.ma).join(" "))}</span><b>${esc(m.title)}</b><p>${esc((it.text || "").split(". ").slice(0, 2).join(". ").replace(/\.?$/, "."))}</p>`; } }
   const x = S.mode === "deep" ? X(S.ma) * deep : deep + HX(S.year) * f;
-  $("#cursor").style.left = $("#pill").style.left = x * 100 + "%";
-  $("#pill").textContent = S.mode === "deep" ? ageParts(S.ma).join(" ").replace(" million years ago", " M").replace(" billion years ago", " bn") : yearText(S.year);
-  $("#pill").style.transform = `translateX(${x < .05 ? "-10%" : x > .95 ? "-90%" : "-50%"})`;
+  // written only when they change: this runs every frame, and a label rewritten 60 times a second made the browser repaint and hand
+  // over a frame each time, which costs half a second a frame where the page is drawn without a graphics chip
+  const pl = x * 100 + "%", pt = S.mode === "deep" ? ageParts(S.ma).join(" ").replace(" million years ago", " M").replace(" billion years ago", " bn") : yearText(S.year), tr = `translateX(${x < .05 ? "-10%" : x > .95 ? "-90%" : "-50%"})`;
+  if (pl !== PILL.l) { PILL.l = pl; $("#cursor").style.left = $("#pill").style.left = pl; }
+  if (pt !== PILL.t) { PILL.t = pt; $("#pill").textContent = pt; }
+  if (tr !== PILL.tr) { PILL.tr = tr; $("#pill").style.transform = tr; }
 }
 
 // ---------------------------------------------------------------- the World history map underneath
@@ -734,11 +737,12 @@ function histNow() { try { const iw = histWin(); if (Number.isFinite(iw.__atlas?
     const h = iw.location.hash, m = /^#(-?\d{1,5})(?:\/|$)/.exec(h) || /^#e\/[^/]+\/(-?\d{1,5})$/.exec(h); if (m) return +m[1]; // a war's trailing number is an event, not a year
     const v = iw.document.querySelector("#track")?.getAttribute("aria-valuenow"); if (v != null && Number.isFinite(+v)) return +v;
   } catch (e) {} return null; }
-function shell() {
+const PILL = {}; // the timeline's year label as last written (drawTimeline)
+function shell() { // every 250 ms: so it sets only what has changed
   const app = !!$("#app").dataset.app; let h = ""; try { h = histWin().location.hash; } catch (e) {}
   const tab = ST || $("#app").dataset.list ? "stories" : S.mode === "deep" ? "explore" : !app || h === "" || /^#t\//.test(h) || /^#-?\d+(\/|$)/.test(h) || /^#p\//.test(h) ? "explore" : /^#about/.test(h) ? "about" : "stories";
-  document.querySelectorAll("#tabs button, #ptabs button").forEach((b) => b.toggleAttribute("aria-current", b.dataset.tab === tab)); document.querySelectorAll("#tabs [aria-current], #ptabs [aria-current]").forEach((b) => b.setAttribute("aria-current", "page"));
-  const strip = $("#strip"), on = !!ST || (S.mode === "hist" && app); strip.hidden = !on; if (!on) return;
+  document.querySelectorAll("#tabs button, #ptabs button").forEach((b) => { const cur = b.dataset.tab === tab; if (cur ? b.getAttribute("aria-current") !== "page" : b.hasAttribute("aria-current")) cur ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); });
+  const strip = $("#strip"), on = !!ST || (S.mode === "hist" && app); if (strip.hidden !== !on) strip.hidden = !on; if (!on) return;
   const earth = !!ST, y = earth ? null : histNow(); if (y != null) S.stripYear = y;
   const x = earth ? X(Math.max(S.ma, JOIN)) * .26 : S.stripYear != null ? .26 + HX(S.stripYear) * .74 : null;
   $("#stripMark").hidden = x == null; if (x != null) $("#stripMark").style.left = x * 100 + "%";
