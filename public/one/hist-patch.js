@@ -7,6 +7,14 @@
       its group (Tech, Culture ...). */
 (() => {
   if (window.top === window) return; // World history opened on its own (/world): nothing to change
+  // TEMPORARY probe (remove once found): PageSpeed scores one layout shift of 1 inside this frame, which no local run reproduces. A
+  // large shift writes one console error, which PageSpeed lists under "Browser errors were logged to the console": what moved, from
+  // where to where, and when. Readers see nothing unless such a shift happens.
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { if (e.hadRecentInput || e.value < 0.25) continue;
+    const r = (b) => b ? [b.x, b.y, b.width, b.height].map(Math.round).join(",") : "-";
+    const nm = (n) => !n ? "?" : n.nodeType !== 1 ? n.nodeName : n.tagName.toLowerCase() + (n.id ? "#" + n.id : "") + (typeof n.className === "string" && n.className ? "." + n.className.trim().split(/\s+/).slice(0, 2).join(".") : "");
+    console.error(`layout shift ${e.value.toFixed(3)} at ${Math.round(e.startTime)} ms, frame ${innerWidth}x${innerHeight}, ${document.readyState}, html.${document.documentElement.className.trim().split(/\s+/).join(".")}: ` +
+      e.sources.map((s) => `${nm(s.node)} ${r(s.previousRect)} -> ${r(s.currentRect)}`).join("; ")); } }).observe({ type: "layout-shift", buffered: true }); } catch (e) {}
   // The home page's frame starts loading as soon as the page is parsed (src="world.html" in index.html), before the home page's
   // own script has run, so this page takes its address and its hidden pieces from here rather than waiting to be given them:
   // the home page's address (a year, a realm, a war...), or for the Earth's side the join at 10,000 BCE where the frame waits.
