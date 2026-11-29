@@ -53,7 +53,16 @@ const S = { mode: "deep", ma: 66, year: Y0, t: 0, tT: 0, f: .08, lon: 20, lat: 1
 let D = null, leaves = [];
 
 // ---------------------------------------------------------------- the globe that opens out
-const cv = $("#globe"), gl = cv.getContext("webgl", { antialias: true, alpha: true });
+const cv = $("#globe"); let gl = null, glState = 0; // the globe's WebGL: 0 not made yet, 1 ready, -1 could not start
+// The globe's WebGL context and shaders are made when the globe is first needed: at once on the Earth's side, else on crossing to it,
+// on history's round globe, or once the reader has touched the page (warmEarth). Made at start, they held a phone without a graphics
+// chip (and PageSpeed's test phone) for over a second while the page opened on World history, which does not show the globe.
+function globeReady() {
+  if (glState) return glState > 0;
+  try { gl = cv.getContext("webgl", { antialias: true, alpha: true }); if (!gl) throw new Error("no WebGL"); glInit(); gl.viewport(0, 0, cv.width, cv.height); glState = 1; S.dirty = true; }
+  catch (e) { console.warn("The globe could not start.", e); glState = -1; gl = null; }
+  return glState > 0;
+}
 const VS = `attribute vec2 a; uniform mat3 uMi; uniform float uT; uniform vec2 uCg, uView; uniform float uRg; uniform vec3 uF;
 varying vec3 vGeo; varying float vFace;
 vec2 ne(float l, float p){ float p2=p*p, p4=p2*p2;
@@ -285,7 +294,7 @@ function early(ma) { // the artist's impression before the maps begin: molten, o
 let W = 0, H = 0, dpr = 1, G = { cx: 0, cy: 0, r: 100 };
 function layout() {
   dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
-  cv.width = mk.width = Math.round(W * dpr); cv.height = mk.height = Math.round(H * dpr); gl.viewport(0, 0, cv.width, cv.height);
+  cv.width = mk.width = Math.round(W * dpr); cv.height = mk.height = Math.round(H * dpr); if (gl) gl.viewport(0, 0, cv.width, cv.height);
   syncChrome();
   const left = 24 + ($("#card").offsetWidth || 380) + 20, top = 84, bottom = H - (ST ? 190 : 158), availH = bottom - top, availW = W - left - 40; // the same on both sides of the join, so the globe never jumps
   G = { cx: left + availW / 2, cy: top + availH / 2, r: Math.max(80, Math.min(availH, availW) / 2 * .97) };
@@ -348,6 +357,7 @@ function draw(ambient) { // ambient: only the slow motion has changed, so the 2D
   // globe was never on screen since (the page opening on history, or World history's own card closing): the frame briefly drops
   // data-ready then, and drawing the globe for those 600 ms cost a phone over a second in software and 1.2 MB of globe maps.
   if (S.mode === "hist" && S.t >= 1 && (!S.globeOn || $("#app").dataset.ready && performance.now() - (S.readyAt ?? -1e4) > 600)) { S.globeOn = false; return; }
+  if (!globeReady()) { if (S.mode === "deep") noGlobe(); else if (!S.flat) setFlat(true); return; } // no WebGL: the Earth's side goes to its plain pages, history stays flat
   const a = -S.lon * RAD, b = S.lat * RAD, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
   const M = [[ca, 0, sa], [sa * sb, cb, -ca * sb], [-sa * cb, sb, ca * cb]]; // world -> view
   const real = clamp((560 - S.ma) / 20, 0, 1), e = early(S.ma), pr = real > 0 ? pair(S.ma) : null;
@@ -655,6 +665,7 @@ function histFrame() { // the flat map framed for this page, on both sides of th
 }
 function histCapture() { // copy the frame's map (its WebGL layer and its drawing layer) into a texture for the globe
   try {
+    if (!globeReady()) return;
     const iw = histWin(), d = iw.document, g = d.querySelector("#gl"), m = d.querySelector("#map"); if (!m || !m.width || !HIST.ready) return;
     const z = m.__zoom; if (!S.flat && z && (Math.abs(z.k - 1) > .02 || Math.abs(z.x) > 12 || Math.abs(z.y) > 12) && !d.documentElement.classList.contains("one-moving")) histWhole();
     const c = HT.cvs; if (c.width !== m.width || c.height !== m.height) { c.width = m.width; c.height = m.height; }
@@ -761,9 +772,9 @@ else { const a = $("#app"); a.dataset.mode = "hist"; a.dataset.flat = a.dataset.
   Object.assign(S, { mode: "hist", flat: true, t: 1, tT: 1, lon: 0, lat: 0, pol: 1, f: .92, ma: JOIN, lastMa: JOIN }); }
 // No WebGL (blocked by the browser or its graphics driver): this page is its globe, so World history takes over on its own page, which
 // draws its flat map without WebGL. The Earth's side has no flat map of its own, so its addresses go to the plain pages (tools/seo.py).
-function noGlobe() {
+function noGlobe() { // at the start, or on crossing to the Earth from history (the globe is made only then)
   const s = /^earth\/s\/([\w-]+)/.exec(startHash);
-  location.replace(EARTH_AT ? "earth/" + (s ? `stories/${s[1]}/` : "") : "world.html" + location.search + location.hash);
+  location.replace(EARTH_AT || S.mode === "deep" ? "earth/" + (s ? `stories/${s[1]}/` : "") : "world.html" + location.search + location.hash);
 }
 // The frame (src="world.html" in index.html) is already loading: one/hist-patch.js gives it this page's address, or for the Earth the join.
 function stateHash() {
@@ -811,6 +822,7 @@ function warmOnTouch() {
   for (const d of docs) for (const ev of EVS) d.addEventListener(ev, go, { capture: true, passive: true });
 }
 function warmEarth() {
+  if (!globeReady()) return;
   layersNow();
   const c = navigator.connection; if (tex.size || c?.saveData || /2g|3g/.test(c?.effectiveType || "")) return; // a slow or metered line: on the crossing itself
   for (const ma of [0, 5]) relFetch(`data/paleo/${ma}.webp${VQ}`, REL).then((r) => r.blob()).catch(() => {});
@@ -837,7 +849,9 @@ function frame(now) {
   if (S.mode === "hist" && S.flat && S.t >= 1 && HIST.ready && !$("#app").dataset.ready) { histGlobe(false); $("#app").dataset.ready = "1"; S.readyAt = now; } // flat: the frame underneath takes over
   const polT = S.mode === "hist" ? 1 : 0; if (S.pol !== polT) { S.pol = polT > S.pol ? Math.min(1, S.pol + dt / .8) : Math.max(0, S.pol - dt / .5); S.dirty = true; } // borders fade onto the globe
   if (now - watchAt > 250) { watchAt = now; histWatch(); }
-  if (S.mode === "hist" && !$("#app").dataset.ready && !$("#app").dataset.app && HIST.ready && now - HT.at > (now - (HT.changed || 0) < 2500 ? 160 : 1000)) histCapture();
+  // the map copied onto the globe while the globe shows it (history's round globe, or the flat map fading in), not in the moment the
+  // frame drops data-ready as it first shows a year: reading back the frame's WebGL map then took a phone over half a second for nothing
+  if (S.mode === "hist" && !$("#app").dataset.ready && !$("#app").dataset.app && HIST.ready && (S.globeOn || !S.flat) && now - HT.at > (now - (HT.changed || 0) < 2500 ? 160 : 1000)) histCapture();
   const fT = S.mode === "hist" ? .92 : S.ma < .1 ? .16 : .08; // the fold follows the side you are on
   if (!tlDrag && Math.abs(S.f - fT) > .0005) S.f += (fT - S.f) * Math.min(1, dt * 3);
   if (fly) { fly.t = Math.min(1, fly.t + dt / .9); const k = fly.t * fly.t * (3 - 2 * fly.t); S.lon = fly.lon0 + fly.dl * k; S.lat = fly.lat0 + fly.dp * k; S.dirty = true; if (fly.t >= 1) fly = null; }
@@ -909,7 +923,7 @@ function wire() {
   addEventListener("resize", () => { if (window.PHONE?.changed()) return location.reload(); layout(); if (S.flat) histFrame(); FIT = null; S.dirty = true; });
 }
 async function init() {
-  try { if (!gl) throw new Error("no WebGL"); glInit(); } catch (e) { console.warn("The globe could not start.", e); return noGlobe(); }
+  if (S.mode !== "hist" && !globeReady()) return noGlobe(); // history: the globe is made when it is first needed
   D = await (await relFetch("data/earth-history.json" + VQ, REL)).json();
   if (SHOW_UNI_STORIES) relFetch("universe/stories.json" + VQ, REL).then((r) => r.json()).then((u) => { USTORIES = u.stories || []; if ($("#app").dataset.list) PH() && window.PHONE ? PHONE.stories() : momentList(); }).catch(() => {}); // the universe before the Earth: its stories open the film (universe/)
   for (const u of D.units) byUnit[u.id] = u;
