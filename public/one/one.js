@@ -6,14 +6,6 @@
    The globe is a mesh in view coordinates (longitude and latitude seen from the centre of the view): each vertex moves from its place on
    the sphere, through an "unbent" sphere, to its place on the flat map. Ages are in millions of years ago (Ma); history is in years. */
 "use strict";
-// TEMPORARY probe (remove once found): PageSpeed shows long tasks credited to one.js that are almost all native work, which no local
-// run reproduces. Each frame that blocks for 100 ms or more (the first eight) writes one console error, listed by PageSpeed under "Browser errors were logged
-// to the console": how long, how much in style and layout and in rendering, and the scripts that ran in it, with what started each.
-try { let n = 0; const u = (x) => String(x || "").replace(location.origin, "").split("?")[0].slice(-40);
-  new PerformanceObserver((l) => { for (const f of l.getEntries()) { if (f.blockingDuration < 100 || ++n > 8) continue; const end = f.startTime + f.duration;
-    console.error(`long frame (home) ${Math.round(f.duration)} ms at ${Math.round(f.startTime)}: blocking ${Math.round(f.blockingDuration)}, style+layout ${f.styleAndLayoutStart ? Math.round(end - f.styleAndLayoutStart) : 0}, render ${f.renderStart ? Math.round(end - f.renderStart) : 0}; ` +
-      f.scripts.map((x) => `${x.invokerType} ${u(x.invoker)} -> ${u(x.sourceURL)}:${x.sourceFunctionName || "?"} ${Math.round(x.duration)} ms (forced layout ${Math.round(x.forcedStyleAndLayoutDuration)}, ${x.windowAttribution})`).join("; ")); }
-  }).observe({ type: "long-animation-frame", buffered: true }); } catch (e) {}
 const REL = document.querySelector('meta[name="data-version"]')?.content, VQ = REL ? "?v=" + REL : ""; // the release, on every data request (they are cached for a year)
 // Every response of a release names it (X-Release, which tools/deploy.sh adds to _headers). A deploy takes a minute to reach
 // every Cloudflare server, and meanwhile a request for ?v=<new> can be answered by the old release, which the browser would then
