@@ -90,6 +90,33 @@ for p in sys.argv[2:]:
     if 'share.js"' not in s or 'share.css"' not in s: sys.exit(f"{p}: expected share.js and share.css")
     open(p, "w").write(s.replace('share.js"', f'share.js?v={v}"').replace('share.css"', f'share.css?v={v}"'))
 PY
+# The home page's own stylesheets and one/theme.js, written into the page: six small files that each held up its first paint
+# (PageSpeed counted about 620 ms on a phone). Last, after the steps above have versioned them; the styles' comments are left out
+# and their url()s made relative to the page. theme.js has to run before the first paint (it picks the look); the policy in
+# _headers allows no inline script, so its hash is added there. The page is revalidated on every visit, so a repeat visit still
+# costs a 304, not the styles again.
+python3 -I - "$D/public" <<'PY'
+import base64, hashlib, os, posixpath, re, sys
+P = sys.argv[1]; p = os.path.join(P, "index.html"); s = open(p).read(); n = 0
+def inline(m):
+    global n; n += 1
+    href = m.group(1).split("?")[0]; base = posixpath.dirname(href)
+    css = re.sub(r"/\*.*?\*/", "", open(os.path.join(P, href)).read(), flags=re.S)
+    css = re.sub(r"""url\((['"]?)(?!data:|/|https?:|#)([^)'"]+)\1\)""", lambda u: f"url({u.group(1)}{posixpath.join(base, u.group(2))}{u.group(1)})", css)
+    css = "\n".join(l.rstrip() for l in css.splitlines() if l.strip())
+    return f'<style data-from="{href}">\n{css}\n</style>'
+s = re.sub(r'<link rel="stylesheet" href="((?:fonts/fonts|one/one|one/phone|one/theme|share)\.css\?v=[0-9a-f]+)">', inline, s)
+if n != 5: sys.exit(f"index.html: expected 5 stylesheets to write into the page, found {n}")
+js = open(os.path.join(P, "one", "theme.js")).read()
+s, k = re.subn(r'<script src="one/theme\.js\?v=[0-9a-f]+"></script>', lambda m: f"<script>{js}</script>", s)
+if k != 1: sys.exit("index.html: expected one/theme.js once")
+h = os.path.join(P, "_headers"); hd = open(h).read()
+sha = "'sha256-" + base64.b64encode(hashlib.sha256(js.encode()).digest()).decode() + "'"
+hd, k = re.subn(r"script-src 'self'", f"script-src 'self' {sha}", hd)
+if k != 1: sys.exit("_headers: expected one script-src")
+open(h, "w").write(hd)
+open(p, "w").write(s)
+PY
 grep -q "data-version" "$D/public/index.html"
 grep -q "data-version" "$D/public/world.html"
 grep -q "data-version" "$D/public/earth-history/index.html"
