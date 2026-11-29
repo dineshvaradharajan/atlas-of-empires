@@ -381,13 +381,21 @@
     if (f) { const hook = () => { try { watch(f.contentDocument); } catch (e) {} later(); }; f.addEventListener("load", hook); hook(); }
     setInterval(() => { if (!document.hidden) place(); }, 700); // a safety net for what the events miss (a sheet dragged, a story that plays on)
   }
-  // A page that names its stylesheet in data-css (the home page) gets the button late: the styles and the layout scans above wait
-  // until the page has loaded and gone idle, so neither holds up the first paint nor competes with the map starting up.
+  // A page that names its stylesheet in data-css (the home page) gets the button late: its styles and its first placement wait for
+  // the reader's first touch, wheel, key or mouse movement, on the page or on the map in its frame (not a scroll: the page's own
+  // scripts scroll too). That first placement measures both documents and took a phone more than a second while the map was still
+  // starting; a reader who has not touched the page yet has nothing to report.
   const LATE = SCRIPT && SCRIPT.dataset.css;
   if (LATE) {
+    const EVS = ["pointerdown", "pointermove", "keydown", "wheel", "touchstart"], docs = new Set();
+    let go = false;
     const css = () => new Promise((ok) => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = LATE; l.onload = l.onerror = ok; document.head.append(l); });
-    const idle = () => (window.requestIdleCallback ? requestIdleCallback(() => css().then(start), { timeout: 4000 }) : setTimeout(() => css().then(start), 1500));
-    document.readyState === "complete" ? idle() : addEventListener("load", idle, { once: true });
+    const begin = (e) => { if (go || !e.isTrusted || e.type === "pointermove" && !e.movementX && !e.movementY) return; go = true; // not the page's own nudges nor the browser's moves under a still mouse for (const d of docs) for (const ev of EVS) d.removeEventListener(ev, begin, true);
+      const idle = window.requestIdleCallback || ((f) => setTimeout(f, 200)); idle(() => css().then(start), { timeout: 1500 }); };
+    const listen = (d) => { if (!d || docs.has(d) || go) return; docs.add(d); for (const ev of EVS) d.addEventListener(ev, begin, { capture: true, passive: true }); };
+    listen(document);
+    const f = PAGE === "home" && document.getElementById("hist");
+    if (f) { const hook = () => { try { listen(f.contentDocument); } catch (e) {} }; f.addEventListener("load", hook); hook(); }
   } else document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", start) : start();
   window.atlasReport = { open, close, place, debug: () => last };
 })();

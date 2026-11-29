@@ -12,6 +12,7 @@ html[data-theme] body { color: var(--ink); }
 html[data-theme] #app #viewSeg { background: var(--surf); }
 html[data-theme] #story, html[data-theme] #card, html[data-theme] #mlist { color: var(--ink); }
 html[data-theme="midnight"] #plogo, html[data-theme="midnight"] .brand img { filter: none; }
+html[data-theme="midnight"] #pill { color: #121211; } /* the year on the timeline: dark on the bright accent, 6.7:1 (white on it was 3:1) */
 html[data-theme="midnight"] #strata i, html[data-theme="midnight"] #hbands i { filter: saturate(.9) brightness(.92); }
 /* the switch between the two: beside the brand on a wide screen, under the logo on a phone */
 #themeBtn { position: absolute; z-index: 6; left: var(--theme-x, 250px); top: 16px; width: 52px; height: 52px; display: grid; place-items: center; padding: 0; border: 1px solid var(--ink); border-radius: 50%; background: var(--surf); color: var(--ink); cursor: pointer; }

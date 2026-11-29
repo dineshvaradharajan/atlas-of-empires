@@ -236,7 +236,7 @@ function layerTex(o, unit, loc, file, fmt) {
     .catch(() => {}));
 }
 // While the page opens on World history these layers wait (about 330 KB that would share a phone's line with the map's own data):
-// they load a little after the map underneath is up, or at once if the reader crosses to the Earth's side first.
+// they load once the reader has touched the page with the map up (warmOnTouch), or at once on crossing to the Earth's side.
 let layersLater = [];
 const layerSoon = (go) => (layersLater ? layersLater.push(go) : go());
 function layersNow() { const l = layersLater; layersLater = null; if (l) l.forEach((go) => go()); }
@@ -343,7 +343,11 @@ function flatFit() {
 }
 let FIT = null;
 function draw(ambient) { // ambient: only the slow motion has changed, so the 2D pins on top need no redrawing
-  if (S.mode === "hist" && S.t >= 1 && $("#app").dataset.ready && performance.now() - (S.readyAt ?? -1e4) > 600) return; // the map underneath has taken over and this canvas has faded out: nothing to draw, and no globe pictures to ask for
+  if (S.mode !== "hist" || S.t < 1 || !S.flat) S.globeOn = true; // the globe is on screen: the Earth's side, history's round globe, or rolling between them
+  // The map underneath has taken over and this canvas has faded out: nothing to draw, and no globe pictures to ask for. Also when the
+  // globe was never on screen since (the page opening on history, or World history's own card closing): the frame briefly drops
+  // data-ready then, and drawing the globe for those 600 ms cost a phone over a second in software and 1.2 MB of globe maps.
+  if (S.mode === "hist" && S.t >= 1 && (!S.globeOn || $("#app").dataset.ready && performance.now() - (S.readyAt ?? -1e4) > 600)) { S.globeOn = false; return; }
   const a = -S.lon * RAD, b = S.lat * RAD, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
   const M = [[ca, 0, sa], [sa * sb, cb, -ca * sb], [-sa * cb, sb, ca * cb]]; // world -> view
   const real = clamp((560 - S.ma) / 20, 0, 1), e = early(S.ma), pr = real > 0 ? pair(S.ma) : null;
@@ -612,7 +616,7 @@ function drawTimeline(force) {
 const HIST = { ready: false, sent: null, sentAt: 0, timer: 0, want: false }; // want: a year was chosen here before the map underneath was ready
 function histInit() { // the frame hides its own bar, dock and tabs itself (one/hist-patch.js), as it may start before this script runs
   const fr = $("#hist");
-  const poll = setInterval(() => { try { const d = fr.contentDocument, c = d.querySelector("#map"), l = d.querySelector("#loading"); if (c && c.__zoom && (!l || l.hidden || getComputedStyle(l).display === "none" || l.classList.contains("done"))) { HIST.ready = true; clearInterval(poll); setTimeout(layersNow, 2000); layout(); restoreLate(); if (HIST.want) { HIST.want = false; histYear(S.year); } } } catch (e) {} }, 60); // often: the map's own "Loading" fades in 300 ms, and the framing is set under it
+  const poll = setInterval(() => { try { const d = fr.contentDocument, c = d.querySelector("#map"), l = d.querySelector("#loading"); if (c && c.__zoom && (!l || l.hidden || getComputedStyle(l).display === "none" || l.classList.contains("done"))) { HIST.ready = true; clearInterval(poll); warmOnTouch(); layout(); restoreLate(); if (HIST.want) { HIST.want = false; histYear(S.year); } } } catch (e) {} }, 60); // often: the map's own "Loading" fades in 300 ms, and the framing is set under it
 }
 const histWin = () => $("#hist").contentWindow;
 function histGlobe(on) { try { histWin().document.documentElement.classList.toggle("one-globe", on); if (on) histWhole(); } catch (e) {} } // the frame's own map hidden while the globe shows it
@@ -794,11 +798,22 @@ function restoreLate() {
   enterHistory(clamp(y, Y0, NOW_YEAR));
   histFrame(); FIT = flatFit();
   if (!m && h && h !== "#") histWatch(); // a profile or a story keeps the screen, with no moment of this page's timeline in between
-  setTimeout(() => (window.requestIdleCallback || setTimeout)(warmEarth), 2500);
 }
-function warmEarth() { // the globe's two pictures, once the map is up and nothing else is wanted, so that crossing to the Earth shows it at once
+// The Earth's side readied for a quick crossing, once the map is up and the reader has touched the page (a touch, a key, a wheel,
+// the mouse moving, here or on the map in its frame): its colour layers, and its two globe maps fetched into the browser's cache
+// only, to be decoded and drawn into the globe on the crossing. Decoding and uploading the maps as the page opened kept a phone
+// busy for over two seconds, and fetched 1.2 MB, for a crossing many readers never make.
+function warmOnTouch() {
+  const EVS = ["pointerdown", "pointermove", "keydown", "wheel", "touchstart"], docs = [document];
+  try { docs.push(histWin().document); } catch (e) {}
+  const go = (e) => { if (!e.isTrusted || e.type === "pointermove" && !e.movementX && !e.movementY) return; // not the page's own nudges (a wheel to redraw the map) nor the browser's moves under a still mouse
+    for (const d of docs) for (const ev of EVS) d.removeEventListener(ev, go, true); (window.requestIdleCallback || setTimeout)(warmEarth); };
+  for (const d of docs) for (const ev of EVS) d.addEventListener(ev, go, { capture: true, passive: true });
+}
+function warmEarth() {
+  layersNow();
   const c = navigator.connection; if (tex.size || c?.saveData || /2g|3g/.test(c?.effectiveType || "")) return; // a slow or metered line: on the crossing itself
-  want(0); want(5);
+  for (const ma of [0, 5]) relFetch(`data/paleo/${ma}.webp${VQ}`, REL).then((r) => r.blob()).catch(() => {});
 }
 
 // ---------------------------------------------------------------- time, play, input
