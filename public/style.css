@@ -85,7 +85,7 @@ body.nodock { --dock-h: 0px; --dock-b: 0px; }
 #bar { position: absolute; left: var(--gut); right: var(--gut); top: 16px; z-index: 6; display: flex; align-items: center; gap: 12px; pointer-events: none; }
 #bar > * { pointer-events: auto; }
 .brand { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 18px; font: 900 15px var(--display); letter-spacing: .08em; text-decoration: none; color: var(--ink); white-space: nowrap; }
-.brand img { width: auto; height: 24px; flex: none; }
+.brand img { width: 34px; height: 24px; flex: none; } /* both sizes given (the logo is 103 x 72), so the browser knows its box before it loads */
 .brand:hover { color: var(--ink); background: var(--chip); }
 .tabs { display: flex; gap: 2px; height: 52px; padding: 4px; margin: 0 auto; }
 /* World history | Earth history: which part of the atlas this is (earth-history/ has the same switch) */

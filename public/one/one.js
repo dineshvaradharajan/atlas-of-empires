@@ -809,6 +809,9 @@ function restoreLate() {
   let home = NaN; try { home = parseInt(histWin().document.documentElement.dataset.homeYear, 10); } catch (e) {} // the year of today's event
   const m = /^#(-?\d+)$/.exec(h), y = HIST.want ? S.year : m ? +m[1] : (!h || h === "#") && isFinite(home) ? home : histNow() ?? Y0;
   if (h && h !== "#" && !HIST.want) HIST.sent = Math.round(y); // nothing to send: the frame is already there
+  // no address yet (World history's own home): the year goes to it now, not on histYear's timer. On a busy phone that timer ran
+  // late, histWatch read the empty address as World history's own page, and the screen swapped to it and back (a layout shift of 1)
+  if (!h || h === "#") try { const l = histWin().location; HIST.sent = Math.round(clamp(y, Y0, NOW_YEAR)); HIST.sentAt = HT.changed = performance.now(); l.replace(l.href.split("#")[0] + "#" + HIST.sent); } catch (e) {}
   delete $("#app").dataset.boot; delete $("#app").dataset.app;
   enterHistory(clamp(y, Y0, NOW_YEAR));
   histFrame(); FIT = flatFit();
