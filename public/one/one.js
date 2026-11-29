@@ -221,6 +221,7 @@ function glInit() {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   gl.uniform1i(U.uHist, 2);
   // the land's colour layers: until each arrives the globe draws without it (plain map colours, no glacial ice)
+  if (S.mode !== "hist") layersNow();
   layerTex(CLIM, 3, U.uClim, "climate.png", gl.RGB); layerTex(NOWC, 4, U.uNow, "climate-now.png", gl.RGB); layerTex(GLAC, 5, U.uGlac, "glacial.png", gl.LUMINANCE);
 }
 function layerTex(o, unit, loc, file, fmt) {
@@ -229,11 +230,16 @@ function layerTex(o, unit, loc, file, fmt) {
   for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   gl.uniform1i(loc, unit); gl.activeTexture(gl.TEXTURE0);
-  relFetch(`data/paleo/${file}${VQ}`, REL).then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); })
+  layerSoon(() => relFetch(`data/paleo/${file}${VQ}`, REL).then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); })
     .then((b) => createImageBitmap(b, { colorSpaceConversion: "none", premultiplyAlpha: "none" }))
     .then((bmp) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, o.tex); gl.texImage2D(gl.TEXTURE_2D, 0, fmt, fmt, gl.UNSIGNED_BYTE, bmp); bmp.close && bmp.close(); gl.activeTexture(gl.TEXTURE0); o.ready = true; S.dirty = true; })
-    .catch(() => {});
+    .catch(() => {}));
 }
+// While the page opens on World history these layers wait (about 330 KB that would share a phone's line with the map's own data):
+// they load a little after the map underneath is up, or at once if the reader crosses to the Earth's side first.
+let layersLater = [];
+const layerSoon = (go) => (layersLater ? layersLater.push(go) : go());
+function layersNow() { const l = layersLater; layersLater = null; if (l) l.forEach((go) => go()); }
 let blank = null;
 const CLIM = { tex: null, ready: false }, NOWC = { tex: null, ready: false }, GLAC = { tex: null, ready: false }; // land colour from simulated climate, one tile per 20 million years, and today's climate (tools/climate.py); the last ice age's ice sheets (tools/glacial.py)
 // Ice sheets, which the climate model leaves out, from geological evidence: Antarctica from the Eocene-Oligocene boundary (34 Ma),
@@ -604,16 +610,9 @@ function drawTimeline(force) {
 
 // ---------------------------------------------------------------- the World history map underneath
 const HIST = { ready: false, sent: null, sentAt: 0, timer: 0, want: false }; // want: a year was chosen here before the map underneath was ready
-function histHook(d) { // also called by hist-patch.js, as the frame's own page starts
-  try {
-    if (!d || !d.head) return;
-    if (!d.getElementById("oneHide")) { const st = d.createElement("style"); st.id = "oneHide"; st.textContent = "#bar .brand,#bar .sitesw,#bar .tabs,#tabbar{visibility:hidden!important} .one-uni #dock{visibility:hidden!important} .one-globe #stage canvas{opacity:0!important;pointer-events:none!important} .one-globe #mapTools .zoom{display:none!important} @media (max-width:760px){.one-uni #sheet{display:none!important} .one-uni #bar{left:72px!important}}"; d.documentElement.classList.add("one-uni"); d.head.appendChild(st); }
-  } catch (e) {}
-}
-function histInit() {
-  const fr = $("#hist"), hook = () => { try { histHook(fr.contentDocument); } catch (e) {} };
-  fr.addEventListener("load", hook); hook();
-  const poll = setInterval(() => { try { const d = fr.contentDocument, c = d.querySelector("#map"), l = d.querySelector("#loading"); if (c && c.__zoom && (!l || l.hidden || getComputedStyle(l).display === "none" || l.classList.contains("done"))) { HIST.ready = true; clearInterval(poll); hook(); layout(); restoreLate(); if (HIST.want) { HIST.want = false; histYear(S.year); } } } catch (e) {} }, 60); // often: the map's own "Loading" fades in 300 ms, and the framing is set under it
+function histInit() { // the frame hides its own bar, dock and tabs itself (one/hist-patch.js), as it may start before this script runs
+  const fr = $("#hist");
+  const poll = setInterval(() => { try { const d = fr.contentDocument, c = d.querySelector("#map"), l = d.querySelector("#loading"); if (c && c.__zoom && (!l || l.hidden || getComputedStyle(l).display === "none" || l.classList.contains("done"))) { HIST.ready = true; clearInterval(poll); setTimeout(layersNow, 2000); layout(); restoreLate(); if (HIST.want) { HIST.want = false; histYear(S.year); } } } catch (e) {} }, 60); // often: the map's own "Loading" fades in 300 ms, and the framing is set under it
 }
 const histWin = () => $("#hist").contentWindow;
 function histGlobe(on) { try { histWin().document.documentElement.classList.toggle("one-globe", on); if (on) histWhole(); } catch (e) {} } // the frame's own map hidden while the globe shows it
@@ -761,7 +760,8 @@ function noGlobe() {
   const s = /^earth\/s\/([\w-]+)/.exec(startHash);
   location.replace(EARTH_AT ? "earth/" + (s ? `stories/${s[1]}/` : "") : "world.html" + location.search + location.hash);
 }
-if (gl) $("#hist").src = "world.html" + (EARTH_AT ? "#-10000" : location.hash); // the frame opens where the address says, or (for the Earth) waits at the join
+// The frame (src="world.html" in index.html) is already loading: one/hist-patch.js gives it this page's address, or for the Earth the join.
+  layersNow();
 function stateHash() {
   if (ST) return `#earth/s/${ST.story.id}/${ST.i + 1}`;
   if (S.mode === "hist") { let h = ""; try { h = histWin().location.hash; } catch (e) {} return h && h !== "#" ? h : `#${Math.round(S.year)}`; }

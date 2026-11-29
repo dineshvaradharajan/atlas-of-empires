@@ -3,7 +3,8 @@
    asks what is wrong, and posts it to /api/report (functions/api/report.js), which emails it on. The address it goes to is
    kept on the server, never here.
 
-   Include it with <link rel="stylesheet" href="/report/report.css"> and <script src="/report/report.js" data-page="home|earth|plain" defer>.
+   Include it with <link rel="stylesheet" href="/report/report.css"> and <script src="/report/report.js" data-page="home|earth|plain" defer>,
+   or with the script alone carrying data-css="report/report.css" to have the button arrive once the page is idle (see the end).
    A page can say more about what the reader is looking at by defining window.atlasReportContext(), returning
    { page, section, year, time, period, focus, story, chapter, view, map } (any of them); one/one.js and earth-history/earth.js do.
 
@@ -380,6 +381,13 @@
     if (f) { const hook = () => { try { watch(f.contentDocument); } catch (e) {} later(); }; f.addEventListener("load", hook); hook(); }
     setInterval(() => { if (!document.hidden) place(); }, 700); // a safety net for what the events miss (a sheet dragged, a story that plays on)
   }
-  document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", start) : start();
+  // A page that names its stylesheet in data-css (the home page) gets the button late: the styles and the layout scans above wait
+  // until the page has loaded and gone idle, so neither holds up the first paint nor competes with the map starting up.
+  const LATE = SCRIPT && SCRIPT.dataset.css;
+  if (LATE) {
+    const css = () => new Promise((ok) => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = LATE; l.onload = l.onerror = ok; document.head.append(l); });
+    const idle = () => (window.requestIdleCallback ? requestIdleCallback(() => css().then(start), { timeout: 4000 }) : setTimeout(() => css().then(start), 1500));
+    document.readyState === "complete" ? idle() : addEventListener("load", idle, { once: true });
+  } else document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", start) : start();
   window.atlasReport = { open, close, place, debug: () => last };
 })();

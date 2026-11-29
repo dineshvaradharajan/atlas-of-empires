@@ -2,15 +2,17 @@
 # Deploy the committed site to Cloudflare Pages (project "worldatlas" -> www.worldatlas.site). --dry-run builds the export only.
 # Exports HEAD (never uncommitted work), stamps the release version on index.html so app.js, style.css and
 # every data request carry ?v=<commit>, which lets browsers and the edge cache them for a year (public/_headers),
-# preloads the two data files the map needs first, writes the crawlable pages, sitemaps and llms.txt (tools/seo.py), and packs the map files (tools/compact.py).
+# preloads the two data files the map needs first, writes the crawlable pages, sitemaps and llms.txt (tools/seo.py), packs the map files (tools/compact.py) and splits the
+# cards' reading matter out of content.json (tools/content_split.py).
 set -e
 cd "$(dirname "$0")/.."
 sh tools/vendor.sh check # the trimmed map library (public/vendor/) has every d3 name the scripts use, or nothing is deployed
 V=$(git rev-parse --short HEAD)
 D=$(mktemp -d)
-git archive HEAD public functions tools/seo.py tools/compact.py | tar -x -C "$D" # functions/: the server side (POST /api/report)
+git archive HEAD public functions tools/seo.py tools/compact.py tools/content_split.py | tar -x -C "$D" # functions/: the server side (POST /api/report)
 python3 -I "$D/tools/seo.py" --public "$D/public"
 python3 -I "$D/tools/compact.py" --public "$D/public" # border files and base maps in packed form (about half the download)
+python3 -I "$D/tools/content_split.py" --public "$D/public" # after seo.py, which reads the whole file: the first map waits for a third of it
 # Every response names its release (X-Release): a deploy takes a minute to reach every Cloudflare server, and a page loaded
 # meanwhile can be given the old release's files under the new ?v=, which browsers keep for a year. The pages check the stamp and
 # fetch such a file again (relFetch in app.js, one.js and earth.js; public/release.js for scripts and styles).
@@ -43,6 +45,7 @@ s, n = re.subn(r'(one/(?:one|phone|theme)\.(?:css|js))\?v=\d+', lambda m: f"{m.g
 if n != 6: sys.exit(f"index.html: expected 6 versioned files of its own, found {n}")
 s = s.replace('href="fonts/fonts.css"', f'href="fonts/fonts.css?v={v}"')
 s = s.replace('<meta charset="utf-8">', f'<meta charset="utf-8">\n<meta name="data-version" content="{v}">\n<link rel="preload" href="data/earth-history.json?v={v}" as="fetch" crossorigin>', 1)
+s = s.replace('<iframe id="hist" src="world.html"', '<iframe id="hist" src="world"', 1) # Cloudflare Pages answers /world.html with a redirect to /world: the frame skips it
 open(p, "w").write(s)
 PY
 # Earth history (public/earth-history/): the same version on its page, its scripts and styles; earth.js adds it to every data request

@@ -400,6 +400,8 @@ async function init() {
     S.content.wars = content.wars || [];
     for (const e of content.empires || []) for (const n of [...(e.clio || []), ...(e.recon || [])]) S.content.byClio[n] = e; // recon: a reconstruction region drawing a state the border data lacks
     S.content.empIds = new Set((content.empires || []).map((e) => e.id));
+    S.content.empList = content.empires || [];
+    S.moreUrl = content.more || null; // deployed: the cards' reading matter is in a second file (contentMore)
   }
   setupMap();
   setupChart();
@@ -410,13 +412,31 @@ async function init() {
   document.documentElement.dataset.homeYear = HOME_YEAR; // for the page that frames this one (index.html): the year the atlas opens on today
   const todayP = S.today ? ensureStory("w", S.today.war).catch(() => {}) : null; // the home card quotes today's event: fetched alongside the first map
   S.restoring = true;
-  const asked = parseHash(); await applyHash(asked, true);
+  const asked = parseHash();
+  if (asked.key || asked.moment || asked.list || asked.journey) await contentMore(); // an address that opens a card: the card whole from the start
+  await applyHash(asked, true);
   if (asked.search) { document.body.classList.add("searching"); $("#search").focus(); }
   if (todayP) { await todayP; renderCol(); }
   if (!phone() && !S.sel && !S.war && !S.journey && !S.moment && !S.site && S.t.k <= (S.homeT?.k || 1) * 1.01) d3.select(canvas).call(S.zoom.transform, homeT()); // open on the world beside the card
   setTimeout(() => (S.restoring = false), 0);
   $("#loading").classList.add("done");
   setTimeout(() => $("#loading")?.remove(), 400);
+  contentMore(); // the first map is up: now the rest of the reading matter
+}
+// The deployed content.json leaves out the cards' reading matter (an empire's summary, rulers, sources and legacy, a chapter's
+// regions, powers and sources, a moment's summary, why it mattered and its sources: tools/content_split.py), so the first map
+// waits for a third of the file. The rest comes from content-more.json, once, merged into the same objects by id; then the open
+// card and the search's rulers catch up. A card opened in the second or two before it arrives draws without those parts, then
+// fills in. Locally content.json is whole and nothing more is fetched.
+function contentMore() {
+  if (!S.moreUrl || performance.now() - (S.moreFailed ?? -1e9) < 10000) return Promise.resolve();
+  return (S.moreP ||= fetchJSON(S.moreUrl).then((more) => {
+    const lists = { eras: S.content.eras, empires: S.content.empList, moments: S.content.moments };
+    for (const [sec, m] of Object.entries(more)) for (const it of lists[sec] || []) { const x = m.items[String(it[m.key])]; if (x) Object.assign(it, x); }
+    S.moreUrl = null;
+    S.searchRulers?.();
+    if (S.items?.length) renderCol();
+  }).catch(() => { S.moreP = null; S.moreFailed = performance.now(); })); // a failed fetch: tried again when the card is next drawn, at most every 10 s
 }
 
 // ---------------------------------------------------------------- corrections layer
@@ -644,11 +664,14 @@ async function go(y, opts = {}) {
   renderAll();
   writeHash();
   if (GL && S.playing > 0) warmAhead(y);
-  const n = S.clio.chunks, ci = n.indexOf(chunkOf(y));
-  for (const k of [n[ci - 1], n[ci + 1]]) { // the neighbouring border files, ready for the next step through time
-    if (k === undefined || S.chunks.has(k)) continue;
-    if (dataWorker) dataWorker.warm(`data/clio/${k}.json`); else loadChunk(k).catch(() => {});
-  }
+  const n = S.clio.chunks, ci = n.indexOf(chunkOf(y)), warm = () => {
+    for (const k of [n[ci - 1], n[ci + 1]]) { // the neighbouring border files, ready for the next step through time
+      if (k === undefined || S.chunks.has(k)) continue;
+      if (dataWorker) dataWorker.warm(`data/clio/${k}.json`); else loadChunk(k).catch(() => {});
+    } };
+  // On the first map they wait a few seconds: on a phone's line they would share the bandwidth with the files the page is still
+  // fetching (the coastlines, the notes), and a reader rarely steps through time in the first seconds.
+  if (S.wentOnce) warm(); else { S.wentOnce = true; setTimeout(warm, 5000); }
 }
 // A year far from the last one brings shapes that were never drawn: projecting and triangulating all of them in one go held the page
 // for 55 to 105 ms on a fast laptop, and several times that on a phone. They are prepared a few milliseconds at a time first, the
@@ -2189,6 +2212,7 @@ function bestYear(key) {
 // ---------------------------------------------------------------- left column
 const tabOf = () => (S.view === "today" || S.tstory ? "today" : LISTS.has(S.view) && S.view !== "sources" || S.war || S.journey || S.view === "moment" ? "stories" : S.view === "sources" ? "about" : "map");
 function renderCol(resetScroll) {
+  if (S.moreFailed && S.moreUrl && !S.moreP) contentMore(); // the reading matter failed to arrive: try again
   syncChart();
   const col = $("#col"), scroll = col.scrollTop, cardsLeft = col.querySelector(".scards")?.scrollLeft;
   const v = S.view;
@@ -4733,14 +4757,14 @@ function setupSearch() {
   }
   for (const m of C.moments) all.push({ key: "moment:" + m.id, name: m.title, raw: m.place || "", from: m.year, to: m.year, when: m.yearLabel, kind: "Moment", area: 5e9 });
   const seenEmp = new Set();
-  for (const e of Object.values(C.byClio)) {
-    if (seenEmp.has(e.id)) continue; seenEmp.add(e.id);
-    for (const x of e.rulers || []) {
+  const rulers = () => { for (const e of Object.values(C.byClio)) { // once the rulers are here (contentMore, when deployed)
+    if (seenEmp.has(e.id) || !e.rulers) continue; seenEmp.add(e.id);
+    for (const x of e.rulers) {
       const ks = [...(e.clio || []), ...(e.recon || [])];
       const ys = reignYears(x.reign || ""), clio = ks.find((k) => realm(k) && ys && realm(k).tl.some(([f, t]) => f <= ys[0] && ys[0] <= t)) || ks.find((k) => realm(k));
       if (clio) all.push({ key: `ruler:${clio}@${ys ? ys[0] : ""}`, name: x.name, raw: e.name, from: ys?.[0], to: ys?.[1], when: x.reign, kind: "Ruler", area: 0 });
-    }
-  }
+    } } };
+  rulers(); S.searchRulers = rulers;
   // Beyond World history, the rest of the one timeline: the universe film and its stories (UNIVERSE), and the Earth's side, its periods,
   // events, first appearances and stories (data/earth-history.json, fetched on the first search, and shared with the page above).
   for (const u of UNIVERSE) all.push({ key: "uni:" + u.href, name: u.name, raw: u.words || "", when: u.when, kind: u.story ? "Universe story" : "Universe", side: "universe", area: 1e9, emp: false });

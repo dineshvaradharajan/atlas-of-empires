@@ -7,7 +7,13 @@
       its group (Tech, Culture ...). */
 (() => {
   if (window.top === window) return; // World history opened on its own (/world): nothing to change
-  try { parent.histHook(document); } catch (e) {} // its own bar, dock and tabs hidden before they are ever painted (the page above draws those)
+  // The home page's frame starts loading as soon as the page is parsed (src="world.html" in index.html), before the home page's
+  // own script has run, so this page takes its address and its hidden pieces from here rather than waiting to be given them:
+  // the home page's address (a year, a realm, a war...), or for the Earth's side the join at 10,000 BCE where the frame waits.
+  if (!location.hash) try { const h = parent.location.hash; history.replaceState(null, "", location.pathname + location.search + (/^#earth(\/|$)/.test(h) ? "#-10000" : h)); } catch (e) {}
+  // its own bar, dock and tabs hidden before they are ever painted (the page above draws those)
+  { const st = document.createElement("style"); st.id = "oneHide"; st.textContent = "#bar .brand,#bar .sitesw,#bar .tabs,#tabbar{visibility:hidden!important} .one-uni #dock{visibility:hidden!important} .one-globe #stage canvas{opacity:0!important;pointer-events:none!important} .one-globe #mapTools .zoom{display:none!important} @media (max-width:760px){.one-uni #sheet{display:none!important} .one-uni #bar{left:72px!important}}";
+    document.documentElement.classList.add("one-uni"); document.head.appendChild(st); }
   // The page that frames this one has two looks (one/theme.js). "midnight" is World history's own dark theme; "sage" is given here:
   // the same grey-green surfaces, and a map whose sea is the page's colour. Set before app.js reads the theme for the map.
   const follow = () => { try { const look = parent.document.documentElement.dataset.theme, t = look === "midnight" ? "dark" : look === "sage" ? "sage" : null;

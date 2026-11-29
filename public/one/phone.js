@@ -31,7 +31,7 @@ window.PHONE = (() => {
       const [num, unit] = ageParts(S.ma), u = unitAt(S.ma); let near = -1, best = .012; MILES.forEach((m, i) => { const d = Math.abs(X(m.ma) - X(S.ma)); if (d < best) { best = d; near = i; } });
       q("#pThumb").style.left = X(S.ma) * 100 + "%";
       const k = "d" + num + unit + u.id + near; if (k === key) return; key = k;
-      q("#pNum").textContent = num; q("#pUnit").textContent = unit; q("#pDate").classList.toggle("long", num.length > 3 || (num + unit).length > 18);
+      q("#pNum").textContent = num; q("#pUnit").textContent = unit; q("#pDate").classList.toggle("long", num.length > 3 || (num + unit).length > 18); said(X(S.ma), `${num} ${unit}`);
       q("#pChip").style.background = u.color; q("#pChipName").textContent = u.name; q("#app").style.setProperty("--now", u.color);
       q("#pTicks").innerHTML = [[4567, "4.5 bn"], [538.8, "539 M"], [251.902, "252 M"], [66, "66 M"]].map(([m, l]) => `<span style="left:${X(m) * 100}%">${l}</span>`).join(""); q("#pTileT").innerHTML = "History &#8250;";
       q("#pDia").hidden = near < 0; q("#pRowText").textContent = near >= 0 ? MILES[near].title : u.tagline || `${u.name} ${u.rank}`;
@@ -46,13 +46,16 @@ window.PHONE = (() => {
     } else {
       const y = Math.round(S.year), e = era(y); q("#pThumb").style.left = HX(S.year) * 100 + "%";
       const k = "h" + y; if (k === key) return; key = k; unitShown = "";
-      q("#pNum").textContent = y < 0 ? num(-y) : String(y); q("#pUnit").textContent = y < 0 ? "BCE" : y < 1000 ? "CE" : ""; q("#pDate").classList.remove("long");
+      q("#pNum").textContent = y < 0 ? num(-y) : String(y); q("#pUnit").textContent = y < 0 ? "BCE" : y < 1000 ? "CE" : ""; q("#pDate").classList.remove("long"); said(HX(S.year), yearText(y));
       q("#pChip").style.background = e[4]; q("#pChipName").textContent = e[2]; q("#app").style.setProperty("--now", e[4]);
       q("#pTicks").innerHTML = [[-10000, "10,000 BCE"], [0, "1 CE"], [1500, "1500"]].map(([v, l]) => `<span style="left:${HX(v) * 100}%">${l}</span>`).join("") + '<span class="end">today</span>'; q("#pTileT").innerHTML = "&#8249; Earth";
       q("#pDia").hidden = true; q("#pRowText").textContent = `The world in ${yearText(y)}`;
     }
   }
   const num = (v) => v.toLocaleString("en-GB");
+  // the column is a slider to a screen reader: how far along it the thumb is, 0 to 100 (the Earth's side runs from its formation to
+  // 10,000 BCE, World history's from 10,000 BCE to today), and the date it stands at
+  const said = (x, text) => { const b = q("#pBar"); b.setAttribute("aria-valuenow", Math.round(x * 100)); b.setAttribute("aria-valuetext", text); };
   function goMa(ma) { ma = clamp(ma, JOIN, OLDEST); setPlaying(false); if (ST) storyEnd(); if (S.mode === "hist") enterDeep(ma); else { S.ma = ma; S.dirty = true; } }
   function goYear(y) { setPlaying(false); if (ST) storyEnd(); if (S.mode === "deep") enterHistory(y); else { S.year = y; histYear(y); } }
   function step(d) { // one period (or one age) at a time: the tap that stands in for dragging the column
