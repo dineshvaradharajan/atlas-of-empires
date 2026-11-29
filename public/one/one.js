@@ -628,10 +628,19 @@ function drawTimeline(force) {
 // ---------------------------------------------------------------- the World history map underneath
 const HIST = { ready: false, sent: null, sentAt: 0, timer: 0, want: false }; // want: a year was chosen here before the map underneath was ready
 function histInit() { // the frame hides its own bar, dock and tabs itself (one/hist-patch.js), as it may start before this script runs
-  const fr = $("#hist");
-  const poll = setInterval(() => { try { const d = fr.contentDocument, c = d.querySelector("#map"), l = d.querySelector("#loading"); if (c && c.__zoom && (!l || l.hidden || getComputedStyle(l).display === "none" || l.classList.contains("done"))) { HIST.ready = true; clearInterval(poll); warmOnTouch(); layout(); restoreLate(); if (HIST.want) { HIST.want = false; histYear(S.year); } } } catch (e) {} }, 60); // often: the map's own "Loading" fades in 300 ms, and the framing is set under it
+  const fr = $("#hist"); bootYear(null); // an address's year: shown from the first paint
+  const poll = setInterval(() => { try { const d = fr.contentDocument; bootYear(d); const c = d.querySelector("#map"), l = d.querySelector("#loading"); if (c && c.__zoom && (!l || l.hidden || getComputedStyle(l).display === "none" || l.classList.contains("done"))) { HIST.ready = true; clearInterval(poll); warmOnTouch(); layout(); restoreLate(); if (HIST.want) { HIST.want = false; histYear(S.year); } } } catch (e) {} }, 60); // often: the map's own "Loading" fades in 300 ms, and the framing is set under it
 }
 const histWin = () => $("#hist").contentWindow;
+// The year (the timeline's label; on a phone the page's largest text) shown while the map underneath loads, as soon as it is known: the
+// address's year, or on World history's own home the year of today's event, which the frame gives once its content is in, before its
+// first map. PageSpeed timed that label as the page's largest paint, and waiting for the whole map put it at 13.8 s on a phone.
+function bootYear(d) {
+  const a = $("#app"); if (a.dataset.boot !== "1" || S.mode !== "hist" || a.dataset.app) return;
+  const y = /^-?\d+$/.test(startHash) ? +startHash : startHash || !d ? NaN : parseInt(d.documentElement.dataset.homeYear, 10);
+  if (!isFinite(y)) return;
+  S.year = clamp(y, Y0, NOW_YEAR); S.dirty = true; a.dataset.boot = "year"; // the card's row stays hidden until the map is ready (restoreLate)
+}
 function histGlobe(on) { try { histWin().document.documentElement.classList.toggle("one-globe", on); if (on) histWhole(); } catch (e) {} } // the frame's own map hidden while the globe shows it
 function histWhole() { // the whole world in the frame, so the copy covers the globe: its zoom set to none, then nudged so it redraws
   try { const iw = histWin(), c = iw.document.querySelector("#map"), r = c.getBoundingClientRect(); c.__zoom = iw.d3.zoomIdentity;

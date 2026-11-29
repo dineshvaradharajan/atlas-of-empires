@@ -403,13 +403,13 @@ async function init() {
     S.content.empList = content.empires || [];
     S.moreUrl = content.more || null; // deployed: the cards' reading matter is in a second file (contentMore)
   }
+  pickToday(); // before the map is set up: the page that frames this one (index.html) shows the year the atlas opens on as soon as it is here
+  document.documentElement.dataset.homeYear = HOME_YEAR;
   setupMap();
   setupChart();
   setupSearch();
   setupUI();
   setupDock();
-  pickToday();
-  document.documentElement.dataset.homeYear = HOME_YEAR; // for the page that frames this one (index.html): the year the atlas opens on today
   const todayP = S.today ? ensureStory("w", S.today.war).catch(() => {}) : null; // the home card quotes today's event: fetched alongside the first map
   S.restoring = true;
   const asked = parseHash();
