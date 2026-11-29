@@ -651,11 +651,22 @@ function todayYear() {
   let h = 2166136261; for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 16777619); }
   return pool[(h >>> 0) % pool.length].year;
 }
+const startYear = (d) => /^-?\d+$/.test(startHash) ? +startHash : startHash ? NaN : d ? parseInt(d.documentElement.dataset.homeYear, 10) : todayYear();
 function bootYear(d) {
-  const a = $("#app"); if (a.dataset.boot !== "1" || S.mode !== "hist" || a.dataset.app) return;
-  const y = /^-?\d+$/.test(startHash) ? +startHash : startHash ? NaN : d ? parseInt(d.documentElement.dataset.homeYear, 10) : todayYear();
+  const a = $("#app"); if ((a.dataset.boot !== "1" && a.dataset.boot !== "label") || S.mode !== "hist" || a.dataset.app) return;
+  const y = startYear(d);
   if (!isFinite(y)) return;
   S.year = clamp(y, Y0, NOW_YEAR); S.dirty = true; a.dataset.boot = "year"; // the card's row stays hidden until the map is ready (restoreLate)
+}
+// On a phone the label is written sooner still, before data/earth-history.json is in: the timeline and the phone's sheet are built from
+// that file, and waiting for it (277 KB) kept the page's largest paint at 4 to 7 s in PageSpeed. Only the year, as phone.js writes it;
+// its period chip stays hidden (data-boot="label") until bootYear, once the sheet is built.
+function earlyYear() {
+  const a = $("#app"); if (!PH() || a.dataset.boot !== "1" || S.mode !== "hist" || a.dataset.app) return;
+  const y = startYear(null); if (!isFinite(y)) return;
+  const v = Math.round(clamp(y, Y0, NOW_YEAR)); S.year = v;
+  $("#pNum").textContent = v < 0 ? (-v).toLocaleString("en-GB") : String(v); $("#pUnit").textContent = v < 0 ? "BCE" : v < 1000 ? "CE" : "";
+  a.dataset.boot = "label";
 }
 function histGlobe(on) { try { histWin().document.documentElement.classList.toggle("one-globe", on); if (on) histWhole(); } catch (e) {} } // the frame's own map hidden while the globe shows it
 function histWhole() { // the whole world in the frame, so the copy covers the globe: its zoom set to none, then nudged so it redraws
@@ -956,6 +967,7 @@ function wire() {
 }
 async function init() {
   if (S.mode !== "hist" && !globeReady()) return noGlobe(); // history: the globe is made when it is first needed
+  earlyYear();
   D = await (await relFetch("data/earth-history.json" + VQ, REL)).json();
   if (SHOW_UNI_STORIES) relFetch("universe/stories.json" + VQ, REL).then((r) => r.json()).then((u) => { USTORIES = u.stories || []; if ($("#app").dataset.list) PH() && window.PHONE ? PHONE.stories() : momentList(); }).catch(() => {}); // the universe before the Earth: its stories open the film (universe/)
   for (const u of D.units) byUnit[u.id] = u;
