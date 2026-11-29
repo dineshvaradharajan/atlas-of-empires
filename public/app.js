@@ -914,7 +914,12 @@ const bandUnits = () => { const a = projection([0, 0]), b = projection([1, 0]); 
 const GL = (() => {
   const cv = document.getElementById("gl");
   if (!cv || typeof earcut !== "function") return null;
-  const gl = cv.getContext("webgl", { stencil: true, antialias: true, alpha: false });
+  // A browser with no graphics card draws WebGL in software (SwiftShader, as PageSpeed's machines do): there 4x antialiasing made each
+  // frame of the map about 300 ms of work in the GPU process, which the page's main thread waited for at every frame (PageSpeed's long
+  // tasks with no script in them, credited to one.js). Antialiased only on a real graphics card; a throwaway context asks which it is.
+  const soft = (() => { try { const g = document.createElement("canvas").getContext("webgl"), e = g && g.getExtension("WEBGL_debug_renderer_info"), r = e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : "";
+    g?.getExtension("WEBGL_lose_context")?.loseContext(); return /SwiftShader|llvmpipe|softpipe|Software/i.test(r); } catch (x) { return false; } })();
+  const gl = cv.getContext("webgl", { stencil: true, antialias: !soft, alpha: false });
   if (!gl) return null;
   const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
   const prog = gl.createProgram();
