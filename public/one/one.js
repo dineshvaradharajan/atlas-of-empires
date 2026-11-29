@@ -635,9 +635,25 @@ const histWin = () => $("#hist").contentWindow;
 // The year (the timeline's label; on a phone the page's largest text) shown while the map underneath loads, as soon as it is known: the
 // address's year, or on World history's own home the year of today's event, which the frame gives once its content is in, before its
 // first map. PageSpeed timed that label as the page's largest paint, and waiting for the whole map put it at 13.8 s on a phone.
+// pickToday() in app.js, step for step and with its hash, on the wars' dated events that tools/deploy.sh writes into the page (#app's
+// data-today, "MMDD:year" in content.json's order): the same event, so the year shown first is the year the map opens on. Not deployed
+// (no list), or no event within ten days of today: NaN, and the year waits for the frame (bootYear's poll; restoreLate in any case).
+function todayYear() {
+  const list = $("#app").dataset.today; if (!list) return NaN;
+  const now = new Date(), md = [now.getMonth() + 1, now.getDate()];
+  const doy = (m, d) => new Date(2001, m - 1, d).getTime() / 864e5;
+  const today = doy(...md), all = [];
+  for (const it of list.split(" ")) { const [d, y] = it.split(":"), year = +y; if (!d || !isFinite(year) || year > now.getFullYear() - 1) continue;
+    let gap = Math.abs(doy(+d.slice(0, 2), +d.slice(2)) - today); gap = Math.min(gap, 365 - gap); all.push({ year, gap }); }
+  if (!all.length) return NaN;
+  const best = Math.min(...all.map((x) => x.gap)); if (best > 10) return NaN;
+  const pool = all.filter((x) => x.gap === best), key = `${now.getFullYear()}-${md.join("-")}`;
+  let h = 2166136261; for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return pool[(h >>> 0) % pool.length].year;
+}
 function bootYear(d) {
   const a = $("#app"); if (a.dataset.boot !== "1" || S.mode !== "hist" || a.dataset.app) return;
-  const y = /^-?\d+$/.test(startHash) ? +startHash : startHash || !d ? NaN : parseInt(d.documentElement.dataset.homeYear, 10);
+  const y = /^-?\d+$/.test(startHash) ? +startHash : startHash ? NaN : d ? parseInt(d.documentElement.dataset.homeYear, 10) : todayYear();
   if (!isFinite(y)) return;
   S.year = clamp(y, Y0, NOW_YEAR); S.dirty = true; a.dataset.boot = "year"; // the card's row stays hidden until the map is ready (restoreLate)
 }

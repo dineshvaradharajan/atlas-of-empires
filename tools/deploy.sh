@@ -46,6 +46,15 @@ if n != 6: sys.exit(f"index.html: expected 6 versioned files of its own, found {
 s = s.replace('href="fonts/fonts.css"', f'href="fonts/fonts.css?v={v}"')
 s = s.replace('<meta charset="utf-8">', f'<meta charset="utf-8">\n<meta name="data-version" content="{v}">\n<link rel="preload" href="data/earth-history.json?v={v}" as="fetch" crossorigin>', 1)
 s = s.replace('<iframe id="hist" src="world.html"', '<iframe id="hist" src="world"', 1) # Cloudflare Pages answers /world.html with a redirect to /world: the frame skips it
+# The wars' dated events (month, day and year), as pickToday() in app.js reads them and in its order, so that one.js (todayYear) shows
+# the year of today's event from the first paint: on a phone that label is the page's largest paint, and the frame knows it only later
+import json
+c = json.load(open(p.replace("index.html", "data/content.json"), encoding="utf-8"))
+truthy = lambda v: v is not None and v is not False and v != 0 and v != "" # JavaScript's: an empty list is true
+ev = [f"{m.group(1)}{m.group(2)}:{e['year']}" for w in c.get("wars") or [] for e in w.get("events") or []
+      if (m := re.search(r"-(\d\d)-(\d\d)$", str(e.get("date") or ""))) and truthy(e.get("lonlat")) and e.get("year") is not None]
+s, k = re.subn(r'<div id="app" ', lambda _: f'<div id="app" data-today="{" ".join(ev)}" ', s, count=1)
+if k != 1 or not ev: sys.exit("index.html: expected <div id=\"app\"> and the wars' dated events")
 open(p, "w").write(s)
 PY
 # Earth history (public/earth-history/): the same version on its page, its scripts and styles; earth.js adds it to every data request
