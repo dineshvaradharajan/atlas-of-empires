@@ -30,6 +30,9 @@
 <meta name="theme-color" content="#ffffff">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/inter-latin.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/source-serif-latin.woff2">
+<!-- Hidden until style.css says otherwise: a slow phone inside the home page has painted this page once before its styles arrived, and
+     the whole map then jumped into place (PageSpeed scored that one jump a layout shift of 1). A hidden page that appears is not a shift. -->
+<style>#app{visibility:hidden}</style>
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="share.css">
