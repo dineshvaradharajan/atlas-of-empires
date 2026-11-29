@@ -366,3 +366,18 @@ a.erow, a.pcard { text-decoration: none; } a.pcard { color: inherit; } /* the un
   #immerse.full:not([hidden]) .imtools::before { content: "Tap to zoom"; }
   #immerse.full:not([hidden]) #imFull { display: none; }
 }
+
+/* the narration's voice button, made by one.js when one/narration/narration.json is there: beside play, on the Earth's side only */
+.narr { display: none; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--rule-2); border-radius: 50%; background: var(--surf); color: var(--ink); cursor: pointer; }
+.narr svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.narr svg .spk { fill: currentColor; stroke: none; }
+.narr .x, .narr.off .w { display: none; } .narr.off .x { display: inline; } .narr.off { color: var(--ink-3); }
+.narr.ask { animation: narrask 2.4s ease-in-out infinite; } /* the browser wants a tap before it plays sound */
+@keyframes narrask { 50% { box-shadow: 0 0 0 4px rgba(229, 64, 42, .35); } }
+@media (prefers-reduced-motion: reduce) { .narr.ask { animation: none; box-shadow: 0 0 0 3px rgba(229, 64, 42, .35); } }
+.narr:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+#app[data-mode="deep"]:not([data-story]) #narr { display: grid; position: absolute; left: 22px; top: 12px; }
+@media (max-width: 760px) {
+  #app[data-mode="deep"]:not([data-story]) #narr { display: none; }
+  #app[data-mode="deep"]:not([data-story]):not([data-app]) #pNarr { display: grid; position: absolute; z-index: 6; right: 16px; top: calc(124px + env(safe-area-inset-top)); width: 44px; height: 44px; border-color: var(--hair); box-shadow: var(--float); } /* under Globe and Flat, clear of the sheet */
+}

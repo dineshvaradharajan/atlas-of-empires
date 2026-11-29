@@ -871,18 +871,104 @@ function warmEarth() {
   for (const ma of [0, 5]) relFetch(`data/paleo/${ma}.webp${VQ}`, REL).then((r) => r.blob()).catch(() => {});
 }
 
+// ---------------------------------------------------------------- narration: a voice for the play button on the Earth's side
+// The lines are one/narration/narration.json, recorded by tools/narration.py; the script and where each fact comes from are in
+// content/EARTH_VOICEOVER.md. A line starts when playback reaches its age (cues at the same age follow one another). While the voice is
+// heard, each stretch between two cue points is slowed just enough for its lines (narrPlan), so the voice never falls behind the picture
+// and the last line ends as the globe opens out at the join. Only while the Earth's side plays on: not in a story, not in World history.
+// A line is never started part-way: pressing play in the middle of a sentence takes the time back to where it starts (narrSnap), so
+// anywhere in the Hadean the voice starts from the beginning, 4.57 billion years ago. The reader's choice is kept as
+// 'one.narration' ('off' or 'on'); the voice is on until turned off.
+const NARR = { on: true, blocked: false, cues: [], spans: [], el: new Audio(), warm: new Audio(), k: -1, ok: false, lastX: -1 };
+NARR.el.preload = NARR.warm.preload = "auto";
+try { if (localStorage.getItem("one.narration") === "off") NARR.on = false; } catch (e) { /* storage can be blocked: the voice is then on */ }
+const narrOn = () => NARR.on && !NARR.blocked && NARR.cues.length > 0;
+const narrSrc = (c) => "one/narration/" + c.file;
+function narrPlan(cues) { // seconds of quiet before a stretch's first line, between its lines and after its last
+  const LEAD = .3, GAP = .35, TAIL = .5, xs = [...new Set(cues.map((c) => X(c.ma)))].sort((a, b) => a - b);
+  NARR.spans = xs.map((x0, i) => {
+    const x1 = xs[i + 1] ?? 1, mine = cues.filter((c) => X(c.ma) === x0), win = 80 * (x1 - x0); // seconds the stretch takes at the usual speed
+    const need = LEAD + mine.reduce((s, c) => s + c.dur, 0) + GAP * (mine.length - 1) + TAIL, rate = win / Math.max(win, need);
+    let o = LEAD; for (const c of mine) { c.x = x0 + o * rate / 80; c.x1 = c.x + c.dur * rate / 80; c.rate = rate; c.cont = /^[a-z]/.test(c.text); o += c.dur + GAP; } // cont: carries on the sentence before
+    return { x0, x1, rate };
+  });
+  NARR.cues = cues.sort((a, b) => a.x - b.x);
+}
+function narrRate() { if (!narrOn() || ST) return 1; const x = X(S.ma), s = NARR.spans.find((s) => x >= s.x0 && x < s.x1); return s ? s.rate : 1; }
+function narrPlay() {
+  const p = NARR.el.play();
+  if (p && p.catch) p.catch((e) => { if (e && e.name === "NotAllowedError" && !NARR.blocked) { NARR.blocked = true; narrShow(); } }); // the browser wants a tap first: the button asks for one
+}
+function narrTick() {
+  if (!NARR.cues.length) return;
+  const x = S.mode === "deep" ? X(S.ma) : 1, jumped = Math.abs(x - NARR.lastX) > .003, el = NARR.el; NARR.lastX = x;
+  if (!narrOn() || !S.playing || ST || jumped) { if (!el.paused) el.pause(); if (jumped || !narrOn() || ST) NARR.k = -1; if (!narrOn() || !S.playing || ST) return; }
+  if (S.mode !== "deep") return; // played across the join: the last line finishes on its own, and nothing new starts
+  const k = NARR.cues.findIndex((c) => x >= c.x && x < c.x1);
+  if (k < 0) return; // between lines: the one before plays out
+  const c = NARR.cues[k];
+  if (k !== NARR.k) {
+    const want = (x - c.x) * 80 / c.rate; NARR.k = k; NARR.ok = want < .5; // a line is never started in the middle
+    if (!NARR.ok) return;
+    el.src = narrSrc(c); el.currentTime = want; narrPlay();
+    const nx = NARR.cues[k + 1]; if (nx) NARR.warm.src = narrSrc(nx); // fetched now, so the next line starts on time
+  } else if (NARR.ok && el.paused && !el.ended) narrPlay(); // carried on after a pause
+}
+function narrSnap() { // play pressed with the voice on: start with a whole sentence, never part-way (anywhere in the Hadean, from 4.57 billion years ago)
+  if (!narrOn() || ST || S.mode !== "deep") return;
+  const x = X(S.ma), el = NARR.el, cs = NARR.cues, cur = cs[NARR.k];
+  if (cur && NARR.ok && x >= cur.x && x < cur.x1 && !el.ended) return; // a line paused part-way carries on
+  let k = cs.findIndex((c) => x < c.x1); if (k < 0) return; // past the last line
+  if (NARR.ok && NARR.k === k - 1 && x <= cs[k].x) return; // paused between two lines of one sentence: it carries on
+  if (x <= cs[k].x && !cs[k].cont) return; // the next line is still ahead and starts a sentence of its own
+  while (k > 0 && cs[k].cont) k--;
+  const sp = NARR.spans.find((s) => cs[k].x >= s.x0 && cs[k].x < s.x1);
+  S.ma = atX(sp ? sp.x0 : cs[k].x); NARR.k = -1; NARR.lastX = X(S.ma); S.mileSel = null; S.dirty = true; // back to where that sentence starts
+}
+function narrKick() { // inside the tap on play or on the voice button: Safari and phones play sound later only if a tap started it once
+  narrSnap(); narrTick(); const el = NARR.el; if (!narrOn() || !el.paused || NARR.unlocked) return; NARR.unlocked = true;
+  if (!el.getAttribute("src")) el.src = narrSrc(NARR.cues[0]);
+  el.muted = true; const p = el.play();
+  const done = () => { if (!(NARR.ok && S.playing)) el.pause(); el.muted = false; };
+  if (p && p.then) p.then(done, done); else done();
+}
+function narrSet(v) {
+  NARR.on = v; NARR.blocked = false; NARR.k = -1;
+  try { localStorage.setItem("one.narration", v ? "on" : "off"); } catch (e) { /* kept for this visit only */ }
+  if (v) narrKick(); else NARR.el.pause();
+  narrShow();
+}
+function narrShow() {
+  const heard = NARR.on && !NARR.blocked;
+  document.querySelectorAll(".narr").forEach((b) => { b.classList.toggle("off", !heard); b.classList.toggle("ask", NARR.on && NARR.blocked); b.setAttribute("aria-pressed", String(heard)); b.title = heard ? "Narration on (N)" : "Narration off (N)"; });
+}
+function narrLoad() {
+  relFetch("one/narration/narration.json" + VQ, REL).then((r) => r.json()).then((s) => {
+    const cues = (s.cues || []).filter((c) => c.file && c.dur > 0).map((c) => ({ ...c })); if (!cues.length) return;
+    narrPlan(cues);
+    const svg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9v6h4l5 4V5L8 9H4z"/><path class="w" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/><path class="x" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>';
+    for (const [id, host] of [["narr", "#dock"], ["pNarr", "#app"]]) { // made here, not in index.html: no button where there is no voice
+      const b = document.createElement("button"); b.type = "button"; b.id = id; b.className = "narr"; b.setAttribute("aria-label", "Narration"); b.innerHTML = svg;
+      b.addEventListener("click", () => narrSet(!(NARR.on && !NARR.blocked))); $(host)?.appendChild(b);
+    }
+    narrShow();
+    addEventListener("keydown", (e) => { if ((e.key === "n" || e.key === "N") && !e.metaKey && !e.ctrlKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && $("#immerse").hidden) narrSet(!(NARR.on && !NARR.blocked)); });
+  }).catch(() => {}); // no narration file: the play button works as before, silently
+}
+
 // ---------------------------------------------------------------- time, play, input
 function setPlaying(p) { S.playing = p; if (p && ST) ST.t0 = performance.now(); $("#sPlayIcon").setAttribute("d", p ? "M7 5h4v14H7zM13 5h4v14h-4z" : "M8 5v14l11-7z"); $("#sPlay").setAttribute("aria-label", p ? "Pause" : "Play this moment");
-  $("#playIcon").setAttribute("d", p ? "M7 5h4v14H7zM13 5h4v14h-4z" : "M8 5v14l11-7z"); $("#play").setAttribute("aria-label", p ? "Pause" : "Play through time"); document.querySelectorAll(".pplay path").forEach((el) => el.setAttribute("d", p ? "M7 5h4v14H7zM13 5h4v14h-4z" : "M8 5v14l11-7z")); if (p && S.mode === "hist" && S.year >= NOW_YEAR) { enterDeep(OLDEST); } }
+  $("#playIcon").setAttribute("d", p ? "M7 5h4v14H7zM13 5h4v14h-4z" : "M8 5v14l11-7z"); $("#play").setAttribute("aria-label", p ? "Pause" : "Play through time"); document.querySelectorAll(".pplay path").forEach((el) => el.setAttribute("d", p ? "M7 5h4v14H7zM13 5h4v14h-4z" : "M8 5v14l11-7z")); if (p && S.mode === "hist" && S.year >= NOW_YEAR) { enterDeep(OLDEST); } if (p) narrKick(); else NARR.el.pause(); }
 let last = performance.now(), dragging = null, tlDrag = false, watchAt = 0, ambientAt = 0;
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   if (S.playing) {
     if (ST) { const f = (now - ST.t0) / 11000, fill = $("#sBar .on i"); if (fill) fill.style.width = Math.min(100, f * 100) + "%"; // eleven seconds a chapter
       if (f >= 1) { if (ST.i < ST.story.chapters.length - 1) storyGo(ST.i + 1); else setPlaying(false); } }
-    else if (S.mode === "deep") { const x = X(S.ma) + dt / 80; if (x >= 1) enterHistory(Y0); else { S.ma = atX(x); S.dirty = true; } }
+    else if (S.mode === "deep") { const x = X(S.ma) + dt / 80 * narrRate(); if (x >= 1) enterHistory(Y0); else { S.ma = atX(x); S.dirty = true; } } // slower while the voice needs it
     else { const x = HX(S.year) + dt / 70; if (x >= 1) { S.year = NOW_YEAR; setPlaying(false); } else S.year = atHX(x); histYear(S.year); }
   }
+  narrTick();
   if (S.t !== S.tT) { // opening out or rolling up: 1.2 seconds, the globe turning to face the map's centre as it goes
     const d = dt / 1.2; S.t = S.tT > S.t ? Math.min(S.tT, S.t + d) : Math.max(S.tT, S.t - d); S.dirty = true;
     if (turn) { const k = S.tT === 1 ? S.t : 1 - S.t, e = k * k * (3 - 2 * k); S.lon = turn.lon0 + (turn.lon1 - turn.lon0) * e; S.lat = turn.lat0 + (turn.lat1 - turn.lat0) * e; }
@@ -974,6 +1060,7 @@ async function init() {
   const hasKids = new Set(D.units.map((u) => u.parent));
   leaves = D.units.filter((u) => !hasKids.has(u.id)).sort((a, b) => b.from - a.from);
   buildTimeline(); momentList(); layout(); wire(); window.PHONE?.init(); restoreState(); histInit(); if (S.mode === "deep") renderCard();
+  narrLoad();
   requestAnimationFrame(frame);
   document.fonts?.ready.then(() => syncChrome()); // the brand is wider once its font is in
 }

@@ -1,0 +1,124 @@
+{
+ "about": "Spoken commentary for the Earth's side of the home page's timeline (Part 1 of content/EARTH_VOICEOVER.md, where each line's facts are traced to public/data/earth-history.json). Each cue starts when playback reaches its 'ma' (millions of years ago); cues at the same 'ma' play one after another. While narration is on, one.js (narrPlan) slows each stretch of the timeline just enough for its lines, so the voice never falls behind the picture. tools/narration.py records the files and fills in 'dur' (seconds).",
+ "voice": "George",
+ "engine": "elevenlabs",
+ "model": "eleven_multilingual_v2",
+ "settings": {
+  "stability": 0.45,
+  "similarity_boost": 0.75,
+  "style": 0.25,
+  "use_speaker_boost": true,
+  "speed": 0.95
+ },
+ "voice_id": "JBFqnCBsd6RMkjVDRZzb",
+ "cues": [
+  {
+   "ma": 4567,
+   "text": "This is the story of our planet, from the moment it formed to the end of the last ice age: four and a half billion years, in about a minute and a half. So, let's begin.",
+   "file": "01-4f7cba2c20.m4a",
+   "dur": 10.53
+  },
+  {
+   "ma": 4567,
+   "text": "It begins as a ball of molten rock,",
+   "file": "02-096e8f0fa5.m4a",
+   "dur": 2.17
+  },
+  {
+   "ma": 4031,
+   "text": "which cools into a world of water.",
+   "file": "03-ea1cf4d4b5.m4a",
+   "dur": 2.53
+  },
+  {
+   "ma": 3480,
+   "text": "Microbes leave the earliest fossils, and begin to make oxygen.",
+   "file": "04-fc7de317aa.m4a",
+   "dur": 4.21
+  },
+  {
+   "ma": 1600,
+   "text": "Then come a billion quiet years.",
+   "file": "05-8719fc9544.m4a",
+   "dur": 2.32
+  },
+  {
+   "ma": 720,
+   "text": "And then ice reaches the equator.",
+   "file": "06-9c9030d277.m4a",
+   "dur": 2.27
+  },
+  {
+   "ma": 538.8,
+   "text": "Then life bursts out in the sea: animals with shells, legs and eyes.",
+   "file": "07-96a935de0e.m4a",
+   "dur": 4.96
+  },
+  {
+   "ma": 470,
+   "text": "Plants creep ashore, forests rise, and fish with legs crawl into the shallows.",
+   "file": "08-06b4bfd7a9.m4a",
+   "dur": 5.67
+  },
+  {
+   "ma": 358.86,
+   "text": "Coal swamps spread, giant insects fly, and the continents come together as Pangaea.",
+   "file": "09-eeb74e4c4d.m4a",
+   "dur": 5.88
+  },
+  {
+   "ma": 259,
+   "text": "Then the Siberian volcanoes bring the Great Dying.",
+   "file": "10-9e6546a4a5.m4a",
+   "dur": 3.19
+  },
+  {
+   "ma": 251.902,
+   "text": "From the survivors come the first dinosaurs and the first mammals.",
+   "file": "11-0c0de13aaa.m4a",
+   "dur": 3.94
+  },
+  {
+   "ma": 201.4,
+   "text": "Dinosaurs grow into giants, Pangaea splits apart, and the first birds take to the air.",
+   "file": "12-5e583dbb55.m4a",
+   "dur": 6.11
+  },
+  {
+   "ma": 143.1,
+   "text": "Flowers bloom for the first time, warm seas spill over the continents, and then, sixty-six million years ago, an asteroid strikes.",
+   "file": "13-874b15a565.m4a",
+   "dur": 9.38
+  },
+  {
+   "ma": 66,
+   "text": "Every dinosaur dies except the birds, and mammals inherit a warm, empty world.",
+   "file": "14-c608f0948f.m4a",
+   "dur": 5.75
+  },
+  {
+   "ma": 33.9,
+   "text": "Slowly it cools: ice settles on Antarctica, grasslands spread, and apes appear.",
+   "file": "15-bee58ba1c2.m4a",
+   "dur": 6.92
+  },
+  {
+   "ma": 7,
+   "text": "In Africa, apes begin to walk upright, then come the first humans.",
+   "file": "16-c213247903.m4a",
+   "dur": 4.86
+  },
+  {
+   "ma": 2.58,
+   "text": "Ice ages come and go, and our own species appears.",
+   "file": "17-b882589963.m4a",
+   "dur": 3.84
+  },
+  {
+   "ma": 0.1,
+   "text": "And as the last ice age ends, history begins.",
+   "file": "18-16917093bd.m4a",
+   "dur": 3.47
+  }
+ ]
+}
