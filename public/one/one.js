@@ -701,6 +701,7 @@ function enterHistory(year) {
   histGlobe(false);
 }
 function enterDeep(ma) {
+  layersNow();
   if (S.mode === "deep") { S.ma = ma; return; }
   if (RESTORE?.hist) { RESTORE = null; delete $("#app").dataset.boot; } // left before the map was ready: do not come back for it
   else { S.lastYear = S.year; if (!HT.has) histCapture(); } // the globe opens wearing the map as it was
@@ -761,7 +762,6 @@ function noGlobe() {
   location.replace(EARTH_AT ? "earth/" + (s ? `stories/${s[1]}/` : "") : "world.html" + location.search + location.hash);
 }
 // The frame (src="world.html" in index.html) is already loading: one/hist-patch.js gives it this page's address, or for the Earth the join.
-  layersNow();
 function stateHash() {
   if (ST) return `#earth/s/${ST.story.id}/${ST.i + 1}`;
   if (S.mode === "hist") { let h = ""; try { h = histWin().location.hash; } catch (e) {} return h && h !== "#" ? h : `#${Math.round(S.year)}`; }
