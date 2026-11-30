@@ -5,17 +5,17 @@ at 10,000 BCE, cue by cue, for recording or speech synthesis. Written 29 Novembe
 (`public/one/one.js`, `public/data/earth-history.json`). Every fact is taken from the atlas's own Earth data; the record
 it comes from is named under each cue, so a change to the data can be carried into the script.
 
-There are two versions, because the play button is fast:
+There are two versions:
 
-- **Part 1, in real time (about 88 seconds).** One continuous piece of narration, read at an easy pace, that rides the play
-  button's own speed and runs a few seconds into World history. Record it as one take and start it with the play button.
-- **Part 2, the narrated tour (about 19 minutes).** A fuller passage at each cue, told the way a documentary narrator would
-  tell it, each passage leading into the next. The timeline eases down into each cue, waits while the passage is spoken and moves
-  on again. That needs a code change or an edited screen recording.
+- **Part 1, the narration on the page (81 lines, about 12 minutes of speech).** It covers the whole timeline: every period
+  band, all 18 turning points, and the highlights of the six Earth stories (the Cambrian explosion, life moving onto land, the
+  Great Dying, the dinosaurs, the age of mammals, and human evolution). It is recorded and plays with the play button, which
+  slows each stretch of the timeline just enough for its lines.
+- **Part 2, the narrated tour (about 19 minutes, not recorded).** Longer passages at fewer points, told the way a
+  documentary narrator would tell them. Kept as a source of fuller wording; nothing plays it.
 
 Both are written to be heard, not read: whole sentences, joined by "and", "then" and "but", with rounded numbers ("about 539
-million years ago", not "538.8"), and no line that stops dead. They use the same cue points, so a passage of Part 2 can stand in
-for its stretch of Part 1.
+million years ago", not "538.8"), and no line that stops dead.
 
 ## How the timeline plays (what the cue times are based on)
 
@@ -54,42 +54,108 @@ Spoken lengths below assume an unhurried narrator: **150 words a minute** (2.5 w
 said ("4.54 billion" is four words), plus a short breath at each comma, colon or semicolon (0.2 s) and a longer one at each full
 stop or question mark inside a passage (0.4 s).
 
-## Part 1: in real time
+## Part 1: the narration on the page
 
-One voice, one take. Start the recording and the play button together, and read it straight through as a single piece: each line
-carries on from the one before, often in the middle of a sentence, with no more than a breath between them. The read should
-sound unhurried; if a voice runs long, let it drift a second or two behind the picture rather than rushing. "Aim" is the second
-of playback where a line would ideally start; "Starts" is where it actually starts when read without hurrying, which is the aim or
-a short breath after the line before, whichever is later. R00 is spoken over the still globe, before play is pressed.
+81 lines, from the Earth's formation to the join at 10,000 BCE, recorded and played with the play button. Every period band
+on the timeline has at least one line, every turning point (diamond) has its own, and the six Earth stories each give several:
+the Cambrian explosion (Mistaken Point, Dickinsonia, the first shells, the first burrows, eyes and trilobites, Haikouichthys, the
+Burgess Shale), life moving onto land (the first spores, Cooksonia and millipedes, the first forests, Tiktaalik, seeds, flight,
+shelled eggs, the coal forests' collapse), the Great Dying (the Karoo, the Siberian eruptions, Meishan, Lystrosaurus, reptiles in
+the sea, the Carnian rains), the dinosaurs (Ischigualasto, feathered dinosaurs, the Morrison giants, Archaeopteryx, the
+titanosaurs, Hell Creek, the asteroid, the birds that survived), the age of mammals (Morganucodon, the rebound, the hothouse
+horses and primates, the whales, the grazers and Ashfall, the two continents swapping animals, the mammoth steppe, the vanished
+giants) and human evolution (Toumaï, Laetoli, the first tools, Homo, Homo erectus leaving Africa, the Neanderthal line, our
+species, Sahul, the last Neanderthals, the Americas).
 
-| Cue | Aim | Lands on | Line | Starts | Spoken | Ends |
-|---|---|---|---|---|---|---|
-| R00 | before play | 4,567 Ma, Hadean, still globe | "This is the story of our planet, from the moment it formed to the end of the last ice age: four and a half billion years, in about a minute and a half. So, let's begin." | (then press play) | 15.6 s | |
-| R01 | 0.0 | Hadean band; "Earth forms" diamond at 0.1 s | "It begins as a ball of molten rock," | 0.0 | 3.2 s | 3.2 |
-| R02 | 2.9 | Archean band at 2.8 s | "which cools into a world of water." | 3.5 (+0.6) | 2.8 s | 6.2 |
-| R03 | 4.3 | "Oldest fossils" at 4.3 s; Paleoproterozoic at 6.9 s; "Oxygen rises" at 7.2 s | "Microbes leave the earliest fossils, and begin to make oxygen." | 6.8 (+2.5) | 4.2 s | 10.9 |
-| R04 | 9.6 | Mesoproterozoic at 9.6 s; Tonian at 11.4 s | "Then come a billion quiet years." | 11.4 (+1.8) | 2.4 s | 13.8 |
-| R05 | 14.0 | Cryogenian and "Snowball Earth" at 14.8 s | "And then ice reaches the equator." | 14.3 (+0.3) | 2.4 s | 16.8 |
-| R06 | 17.0 | Cambrian and "Cambrian explosion" at 17.1 s; Ordovician at 20.9 s | "Then life bursts out in the sea: animals with shells, legs and eyes." | 17.2 (+0.2) | 5.6 s | 22.9 |
-| R07 | 22.1 | "Plants reach land" at 22.1 s; Silurian at 24.1 s; Devonian at 25.8 s; "Four-legged animals" at 29.1 s | "Plants creep ashore, forests rise, and fish with legs crawl into the shallows." | 23.4 (+1.2) | 5.6 s | 29.0 |
-| R08 | 30.3 | Carboniferous at 30.3 s; Permian at 34.7 s | "Coal swamps spread, giant insects fly, and the continents come together as Pangaea." | 30.3 | 5.6 s | 35.9 |
-| R09 | 35.3 | "The Great Dying" at 38.2 s | "Then the Siberian volcanoes bring the Great Dying." | 36.4 (+1.1) | 3.2 s | 39.6 |
-| R10 | 38.4 | Triassic at 38.2 s; "First dinosaurs" at 40.5 s; "First mammals" at 43.3 s | "From the survivors come the first dinosaurs and the first mammals." | 40.1 (+1.7) | 4.4 s | 44.5 |
-| R11 | 43.8 | Jurassic and "Extinction" at 43.7 s | "Dinosaurs grow into giants, Pangaea splits apart, and the first birds take to the air." | 45.0 (+1.2) | 6.4 s | 51.4 |
-| R12 | 50.1 | Cretaceous at 50.1 s; "First flowers" at 51.5 s; "Asteroid ends the dinosaurs" at 58.5 s | "Flowers bloom for the first time, warm seas spill over the continents, and then, sixty-six million years ago, an asteroid strikes." | 51.9 (+1.8) | 9.2 s | 61.1 |
-| R13 | 58.6 | Paleocene at 58.5 s; Eocene at 60.8 s | "Every dinosaur dies except the birds, and mammals inherit a warm, empty world." | 61.6 (+3.0) | 5.6 s | 67.2 |
-| R14 | 64.5 | Oligocene at 65.8 s; Miocene at 68.2 s | "Slowly it cools: ice settles on Antarctica, grasslands spread, and apes appear." | 67.7 (+3.2) | 5.4 s | 73.1 |
-| R15 | 72.5 | 7 Ma (Sahelanthropus) at 74.0 s; Pliocene at 74.6 s; "First humans" at 75.5 s | "In Africa, apes begin to walk upright, then come the first humans." | 73.6 (+1.1) | 5.2 s | 78.8 |
-| R16 | 75.6 | Pleistocene at 75.5 s; "Our species" at 79.5 s | "Ice ages come and go, and our own species appears." | 79.3 (+3.7) | 4.2 s | 83.5 |
-| R17 | 80.0 | the join at 80.0 s; the globe opens out by 81.2 s; World history's first band lasts to about 89.8 s | "And as the last ice age ends, history begins." | 84.0 (+4.0) | 3.8 s | 87.8 |
+"Starts" is the time into a play-through from 4.57 billion years ago with the voice on: the timeline is slowed wherever a stretch
+needs more time for its lines (`narrPlan` in `one.js`), so a full play-through takes about 13 minutes (781 seconds) instead of
+80 seconds, with 11.9 minutes of speech. "Length" is the recording's own length. Each line's facts come from
+`public/data/earth-history.json`: the period's card (`units`), the turning point's record (`events`, `origins`) or the story
+chapter of the same age (`stories`).
 
-Read as one piece, it runs from 0 to 88 seconds of playback, with R00 (16 s) before it; the last line finishes 8 seconds
-into World history, while its first band is still on screen. Where the narration has to fall behind the picture, it is in the
-Precambrian, where four billion years pass in 17 seconds: "the earliest fossils" is heard about 4 seconds after the
-diamond, and the line catches up by the Cambrian. After that the big moments land close to their diamonds: the Great Dying within a second, the first dinosaurs
-and the asteroid within about two.
-The last 4.5 seconds hold every human turning point (our species appears half a second before the join), so Part 1 can only
-sweep through them; Part 2 tells them properly.
+| # | Starts | Age | Lands on | Line | Length |
+|---|---|---|---|---|---|
+| 1 | 0:00 | 4.57 bn | Hadean · start | "This is the story of our planet, from the moment it formed to the end of the last ice age: four and a half billion years. So, let's begin." | 8.7 s |
+| 2 | 0:09 | 4.57 bn | Hadean · 'Earth forms' | "The Sun is young, and around it swirls a disc of gas and dust. Out of that disc, the Earth grows." | 6.7 s |
+| 3 | 0:17 | 4.51 bn | Hadean · the Moon | "Early on, something the size of Mars probably slams into the young Earth, and the debris gathers into the Moon. Back then, a day may have lasted only five hours." | 10.6 s |
+| 4 | 0:28 | 4.4 bn | Hadean · oldest crystal | "At first the surface is molten rock. But it cools, and a crystal from Western Australia, 4.4 billion years old, hints at a solid crust, and probably water." | 10.9 s |
+| 5 | 0:40 | 4.2 bn | Hadean · life? | "Life may already be starting, though no fossils survive from this time." | 4.8 s |
+| 6 | 0:46 | 4.03 bn | Archean | "Four billion years ago the Archean begins: a world almost all ocean, under a dimmer Sun, with almost no oxygen in the air." | 8.7 s |
+| 7 | 0:55 | 3.48 bn | 'Oldest fossils' | "In Western Australia, mounds built by mats of microbes 3.48 billion years ago are the oldest fossils most scientists accept." | 9.0 s |
+| 8 | 1:05 | 2.9 bn | Archean · first ice age | "Somewhere in these seas, cyanobacteria begin to make oxygen from sunlight and water." | 5.7 s |
+| 9 | 1:11 | 2.5 bn | Proterozoic · 'Oxygen rises' | "Two and a half billion years ago the Proterozoic begins, and oxygen builds up in the air for the first time. To many microbes it's a poison; others learn to breathe it." | 11.1 s |
+| 10 | 1:23 | 2.43 bn | Paleoproterozoic · ice | "Around the same time the planet freezes, with ice reaching close to the equator." | 5.0 s |
+| 11 | 1:29 | 2.02 bn | Paleoproterozoic · impacts | "Two giant asteroids strike, at Vredefort in South Africa and at Sudbury in Canada, leaving some of the oldest and largest scars on Earth." | 9.2 s |
+| 12 | 1:39 | 1.8 bn | Paleoproterozoic · Columbia | "Small continents collide and merge into a supercontinent called Columbia." | 4.6 s |
+| 13 | 1:45 | 1.65 bn | 'Complex cells' | "And by 1.65 billion years ago, fossils from China show a new kind of cell, one with a nucleus: the kind every animal, plant and fungus is built from." | 11.1 s |
+| 14 | 1:57 | 1.6 bn | Mesoproterozoic | "Then comes a long calm that geologists call the Boring Billion, with days only about nineteen hours long." | 7.0 s |
+| 15 | 2:04 | 1.1 bn | Mesoproterozoic · Rodinia | "Columbia breaks up, and its pieces gather again as Rodinia. And a red seaweed in Arctic Canada becomes the first living thing known to reproduce by sex." | 10.5 s |
+| 16 | 2:16 | 1 bn | Tonian | "In the Tonian, Rodinia sits across the equator, until it begins to tear apart." | 5.2 s |
+| 17 | 2:22 | 717 M | Cryogenian · 'Snowball Earth' | "Then comes the deep freeze, the coldest the Earth has ever been. Twice, ice spreads from the poles until glaciers reach the sea at the equator." | 9.3 s |
+| 18 | 2:32 | 660 M | Cryogenian · thaw | "Each freeze ends when volcanoes have pumped out enough carbon dioxide, and then the ice melts fast." | 6.3 s |
+| 19 | 2:39 | 635 M | Ediacaran | "After the thaw, the seas gain oxygen, and life begins to grow larger." | 4.7 s |
+| 20 | 2:44 | 570 M | Ediacaran · Mistaken Point | "On a deep, dark sea floor in what's now Newfoundland stand feathery fronds, among the oldest large living things known." | 7.9 s |
+| 21 | 2:53 | 558 M | Ediacaran · Dickinsonia | "In shallow seas, flat ribbed Dickinsonia feed on mats of microbes: the oldest animals proved by chemistry." | 7.6 s |
+| 22 | 3:02 | 550 M | Ediacaran · first shells | "Then come the first hard shells, some with holes drilled through them. Armour and attack have begun their long race." | 7.1 s |
+| 23 | 3:09 | 538.8 M | Cambrian · 'Cambrian explosion' | "About 539 million years ago, animals start burrowing into the sea floor, and the Cambrian begins. In about 20 million years, most of the main groups of animals alive today appear. From here on, the globe shows the real continents, reconstructed." | 16.9 s |
+| 24 | 3:27 | 521 M | Cambrian · eyes | "Trilobites appear, with compound eyes. Eyes change everything: hunters can spot prey from afar, and prey need shells, spines and places to hide." | 11.1 s |
+| 25 | 3:39 | 518 M | Cambrian · Chengjiang | "In China lives Haikouichthys, with a head, gills and a stiff rod down its back: the body plan of every animal with a backbone, including us." | 10.4 s |
+| 26 | 3:50 | 508 M | Cambrian · Burgess Shale | "And in the Canadian Rockies, the Burgess Shale keeps some of the strangest animals ever found, like Opabinia, with five eyes and a long trunk ending in a claw." | 10.0 s |
+| 27 | 4:01 | 486.9 M | Ordovician | "In the Ordovician, life in the sea multiplies several times over, and the seas stand about 200 metres higher than today." | 7.6 s |
+| 28 | 4:09 | 470 M | 'Plants reach land' | "And about 470 million years ago, tiny spores show that plants have reached the land, which until now has been bare rock, sand and mud." | 10.0 s |
+| 29 | 4:20 | 445 M | 'Extinction' (Ordovician) | "Then ice spreads over Gondwana at the South Pole, and about 85 percent of the species in the sea die out: the first of the five great mass extinctions." | 10.6 s |
+| 30 | 4:32 | 443.1 M | Silurian | "In the Silurian the ice melts, the seas flood back and coral reefs spread. Fish with jaws appear." | 6.8 s |
+| 31 | 4:39 | 430 M | Silurian · Cooksonia | "On land stands Cooksonia, a few centimetres tall, with a strand in its stem to carry water. Millipedes follow the plants ashore." | 9.0 s |
+| 32 | 4:49 | 419.6 M | Devonian | "The Devonian is the age of fishes: armoured placoderms, early sharks, and fish with fleshy, lobed fins." | 7.1 s |
+| 33 | 4:57 | 390 M | Devonian · first forests | "About 390 million years ago the first forests rise, and as they spread, carbon dioxide in the air falls steeply." | 8.4 s |
+| 34 | 5:06 | 375 M | 'Four-legged animals' | "In streams in what's now Arctic Canada lives Tiktaalik, a fish with a neck, and wrist bones inside its fins: the body of a four-legged animal taking shape inside a fish." | 10.9 s |
+| 35 | 5:18 | 372 M | 'Extinction' (Devonian) | "Then, twice, the seas run short of oxygen, and the great reefs die. But the four-legged animals come through, and plants evolve seeds, which free them from damp ground." | 11.1 s |
+| 36 | 5:30 | 358.9 M | Carboniferous | "In the Carboniferous, vast swamp forests of giant clubmosses and tree ferns lay down the peat that becomes much of the world's coal." | 8.4 s |
+| 37 | 5:39 | 335 M | Carboniferous · Pangaea | "From about 335 million years ago the continents come together into one supercontinent, Pangaea, and ice sheets grow over the south." | 9.8 s |
+| 38 | 5:50 | 325 M | Carboniferous · flight | "Insects become the first animals to fly, and some grow huge: griffinflies with wings about 70 centimetres across." | 8.2 s |
+| 39 | 5:59 | 315 M | Carboniferous · shelled eggs | "Animals evolve eggs with a shell, so their young can grow far from water. Reptiles and mammals descend from these egg-layers." | 8.2 s |
+| 40 | 6:08 | 305 M | Carboniferous · forests break up | "Then the tropics dry out, and the great rainforests break up into patches." | 5.0 s |
+| 41 | 6:14 | 298.9 M | Permian | "By the Permian, almost all the land is joined in Pangaea. The relatives of mammals rule, from the sail-backed Dimetrodon, which isn't a dinosaur, to the more mammal-like therapsids." | 11.8 s |
+| 42 | 6:26 | 262 M | Permian · Karoo | "In the south, tusked plant-eaters are hunted by sabre-toothed gorgonopsians up to three and a half metres long." | 7.0 s |
+| 43 | 6:34 | 252.2 M | Permian · Siberian Traps | "Then, in Siberia, lava pours out over millions of square kilometres, and buried coal and limestone, baked by magma, release enormous amounts of carbon dioxide." | 11.1 s |
+| 44 | 6:46 | 251.9 M | 'The Great Dying' | "This is the Great Dying, the worst extinction in the history of life. In about 60,000 years, roughly four in five species in the sea are gone, and seven in ten species of land animals with backbones." | 13.4 s |
+| 45 | 7:00 | 251.9 M | Triassic | "The Triassic opens on an emptied world. One survivor, the tusked Lystrosaurus, spreads so far that its bones turn up even in Antarctica." | 9.7 s |
+| 46 | 7:10 | 248.4 M | Triassic · ichthyosaurs | "Reptiles take to the emptied seas, and on land the ruling reptiles split: one line leads to crocodiles, the other to dinosaurs and birds." | 9.1 s |
+| 47 | 7:20 | 233 M | Triassic · the rains | "About 234 million years ago, huge eruptions bring a million years or more of rain, and when it's over, the dinosaurs are spreading." | 8.8 s |
+| 48 | 7:30 | 231 M | 'First dinosaurs' | "In Argentina's Valley of the Moon we meet some of the first dinosaurs: Herrerasaurus, a hunter, and little Eoraptor, about ten kilograms." | 9.4 s |
+| 49 | 7:40 | 205 M | 'First mammals' | "Mammals appear too, shrew-sized animals like Morganucodon. For 140 million years they'll stay small, and mostly come out at night." | 9.6 s |
+| 50 | 7:51 | 201.4 M | Jurassic · 'Extinction' (Triassic) | "About 201 million years ago, as Pangaea starts to tear apart, eruptions set off another mass extinction, and in the Jurassic, dinosaurs take over the land." | 10.6 s |
+| 51 | 8:02 | 160 M | Jurassic · feathers | "In China, small dinosaurs with feathered arms, legs and feet show that feathered, bird-like dinosaurs lived before the first birds." | 8.0 s |
+| 52 | 8:11 | 152 M | Jurassic · giants | "The dinosaurs become giants: long-necked sauropods like Diplodocus, about 26 metres long, hunted by Allosaurus." | 7.9 s |
+| 53 | 8:20 | 150 M | Jurassic · Archaeopteryx | "And in Bavarian lagoons lives Archaeopteryx, with feathered wings, but also teeth, clawed fingers and a long bony tail: halfway between a dinosaur and a bird." | 11.3 s |
+| 54 | 8:32 | 143.1 M | Cretaceous | "In the Cretaceous the continents drift towards their places today, and the South Atlantic opens." | 6.5 s |
+| 55 | 8:39 | 130 M | 'First flowers' | "About 130 million years ago the first flowers bloom. By the end of the period they dominate most landscapes, alongside the first known bees and butterflies." | 11.3 s |
+| 56 | 8:51 | 101.6 M | Cretaceous · titanosaurs | "In Patagonia live the titanosaurs, the largest land animals known, some around 30 metres long and fifty tonnes or more." | 8.1 s |
+| 57 | 9:00 | 94 M | Cretaceous · hothouse | "It's one of the hottest times in 500 million years, and the seas cover a third of today's land." | 6.4 s |
+| 58 | 9:07 | 67 M | Cretaceous · Hell Creek | "In the last days of the dinosaurs, Tyrannosaurus rex, twelve metres long, hunts Triceratops and duck-billed dinosaurs among the palm trees." | 9.2 s |
+| 59 | 9:17 | 66 M | 'Asteroid ends the dinosaurs' | "Then, 66 million years ago, an asteroid ten kilometres wide slams into the sea off Mexico. Darkness and cold follow, and about three quarters of all species die, including every dinosaur except the birds." | 14.8 s |
+| 60 | 9:33 | 65.6 M | Paleocene | "Every bird alive today descends from those survivors. And the mammals, most no bigger than a cat, spread into an empty world." | 8.9 s |
+| 61 | 9:42 | 56 M | Eocene | "56 million years ago, a burst of carbon warms the world by five to eight degrees, and the first modern primates and the earliest horses appear." | 9.4 s |
+| 62 | 9:53 | 50 M | Eocene · India hits Asia | "India crashes into Asia, and the Himalayas begin to rise." | 4.6 s |
+| 63 | 9:58 | 45 M | Eocene · whales | "Whales evolve from land mammals, from four-legged Pakicetus to Basilosaurus, eighteen metres long, with only tiny hind legs left." | 9.7 s |
+| 64 | 10:09 | 33.9 M | Oligocene | "About 34 million years ago an ice sheet spreads across Antarctica, and the seas fall by around 55 metres. The world cools, and grasses spread where forests stood." | 12.2 s |
+| 65 | 10:22 | 23 M | Miocene | "In the Miocene, apes appear and spread across Africa, Europe and Asia, and horses evolve teeth to grind tough grass." | 8.7 s |
+| 66 | 10:31 | 12 M | Miocene · Ashfall | "Twelve million years ago, ash from a huge eruption buries more than a hundred rhinos at a waterhole in Nebraska." | 7.1 s |
+| 67 | 10:39 | 7 M | Miocene · the human line | "And in Africa, around seven million years ago, our own story begins. A skull from Chad called Toumaï may come from one of the first apes to walk upright." | 10.3 s |
+| 68 | 10:50 | 5.96 M | Miocene · Mediterranean | "The Mediterranean is cut off from the ocean, and much of it dries out, until the Atlantic bursts back in." | 6.8 s |
+| 69 | 10:58 | 3.66 M | Pliocene · Laetoli | "At Laetoli in Tanzania, 3.66 million years ago, upright walkers leave footprints in volcanic ash, probably Lucy's kind." | 9.9 s |
+| 70 | 11:08 | 3.3 M | Pliocene · first tools | "The oldest stone tools we know of, from Kenya, are 3.3 million years old, older than our own genus." | 7.3 s |
+| 71 | 11:16 | 2.8 M | 'First humans' | "About 2.8 million years ago comes the first of our genus, Homo. At about the same time North and South America join at Panama, and their animals swap continents." | 11.4 s |
+| 72 | 11:29 | 2.58 M | Pleistocene | "Now the ice ages begin, the cold coming and going again and again." | 5.2 s |
+| 73 | 11:35 | 2.04 M | Pleistocene · Homo erectus | "Homo erectus appears, built for walking long distances, and by 1.8 million years ago humans have walked out of Africa." | 8.1 s |
+| 74 | 11:44 | 430,000 yr | Pleistocene · Neanderthal line | "In Spain, bones 430,000 years old already have the faces of the Neanderthal line." | 6.5 s |
+| 75 | 11:51 | 320,000 yr | 'Our species' | "About 315,000 years ago, in Morocco, lived the oldest known members of our own species. And we're not alone: Neanderthals, Denisovans and others share the world." | 11.8 s |
+| 76 | 12:03 | 65,000 yr | Pleistocene · Sahul | "Our species spreads out of Africa, reaches Australia perhaps 65,000 years ago, perhaps 50,000, and mixes with the Neanderthals. Most people today carry a little of their DNA." | 13.3 s |
+| 77 | 12:18 | 40,000 yr | Pleistocene · last Neanderthals | "By about 40,000 years ago, the Neanderthals are gone." | 4.0 s |
+| 78 | 12:22 | 36,000 yr | Pleistocene · mammoth steppe | "Across the north stretches the mammoth steppe, a cold grassland from Spain to Canada, home to woolly mammoths, woolly rhinos and cave lions." | 9.7 s |
+| 79 | 12:33 | 26,500 yr | Pleistocene · the coldest point | "At the coldest point of the last ice age, ice covers about a quarter of all land, and the sea falls more than 120 metres." | 8.4 s |
+| 80 | 12:42 | 13,000 yr | Pleistocene · into the Americas | "People probably cross a land bridge from Siberia into the Americas. Then the ice begins to melt, and most of the ice-age giants disappear." | 9.3 s |
+| 81 | 12:52 | 12,500 yr | the join, 10,000 BCE | "By ten thousand BCE, ours is the only kind of human left on Earth. The globe opens out, and World history begins." | 8.0 s |
 
 ## Part 2: the narrated tour
 
@@ -488,16 +554,16 @@ can be reused for them.
 
 Part 1 is recorded and plays with the play button on the home page (Part 2 is not recorded).
 
-- **The recording:** `public/one/narration/narration.json` holds the 18 lines (R00 to R17, as above) with the age (`ma`) each
+- **The recording:** `public/one/narration/narration.json` holds the 81 lines of Part 1 with the age (`ma`) each
   starts at. `tools/narration.py public/one/narration/narration.json` recorded them with ElevenLabs in the universe film's voice
   and settings (George, `eleven_multilingual_v2`), each line sent with the lines either side as context so the delivery runs on.
-  The files are `public/one/narration/NN-<fingerprint>.m4a` (1.1 MB in all, 88 s of speech); the tool writes each one's length
+  The files are `public/one/narration/NN-<fingerprint>.m4a` (8.9 MB in all, 12 minutes of speech); the tool writes each one's length
   back into the JSON as `dur`. After editing a line in the JSON, run the tool again: only changed lines are re-recorded.
 - **On the page** (`one.js`, the "narration" section; `one.css`, `.narr`): a speaker button beside play (on a phone, under Globe
   and Flat), shown only on the Earth's side and only when the JSON loads; N toggles it too, and the choice is kept as
   `one.narration`. While the voice is on, each stretch of the timeline between two cue points is slowed just enough for its lines
   (`narrPlan`), so a line always lands on its own stretch and the last one ends half a second before the globe opens out. A full
-  play-through from 4.57 billion years ago takes about 108 seconds instead of 80. A line never starts part-way: pressing play in
+  play-through from 4.57 billion years ago takes about 13 minutes instead of 80 seconds. A line never starts part-way: pressing play in
   the middle of a sentence takes the timeline back to where that sentence starts, so anywhere in the Hadean the voice begins at
   4.57 billion years ago with the opening line (`narrSnap`). A line paused part-way carries on when play is pressed again.
   Dragging the timeline, opening a story or pausing stops the voice.
@@ -506,9 +572,7 @@ Part 1 is recorded and plays with the play button on the home page (Part 2 is no
 
 ## Fitting the audio to playback
 
-- **Part 1** could be one audio file started by the play button: with `frame()` moving `dt / 80` a second, the cue times above
-  hold on any screen size. (The page instead plays it line by line; see above.)
-- **But `frame()` caps each step at 0.05 seconds** (`Math.min(.05, …)`). Where frames come slower than 20 a second (a phone without
+- **Why line by line, not one audio file:** `frame()` caps each step at 0.05 seconds (`Math.min(.05, …)`). Where frames come slower than 20 a second (a phone without
   a graphics chip, software WebGL, a busy tab), the time on the strip falls behind the clock and a single audio file drifts ahead of
   the picture. The safer design is to trigger each cue when `S.ma` first crosses the cue's `ma` going forward, not at a clock time.
   The cue points are listed with their `ma` (the comments in Part 2 hold the exact values).
@@ -541,11 +605,13 @@ Part 1 is recorded and plays with the play button on the home page (Part 2 is no
    the narration must not say "Holocene" before the join. (Strictly, 10,000 BCE is 12,025 years before 2026, as there is no year
    0; the code's 12,026 is a year out, which nobody will see.)
 5. **The age of mammals story runs past the join.** Its `to` is 0.004 (4,000 years ago) while its last chapter is at 0.0129, so the
-   side pane lists it as "125 million to 4,000 years ago", ending in the middle of World history. If the 4,000 years stands for the
-   last mammoths (on Wrangel Island), say so in a chapter; otherwise set `to` to the last chapter's date.
+   side pane lists it as "125 million to 4,000 years ago", ending in the middle of World history. The last chapter does mention
+   the mammoths that lived on Wrangel Island until about 4,000 years ago, which is probably why; no change needed unless the pane
+   should end at the join.
 6. **The human cues are squeezed into the last 4.5 seconds.** The scale gives the Pleistocene 0.055 of the strip, so our species
    appears half a second before the join and Sahul, the Americas and the Last Glacial Maximum all fall in its last tenth of a second.
-   That is not an error, but Part 1 cannot name them at their moment; Part 2 or a slower last stretch can.
+   That is not an error. With the voice on, the page slows that stretch so each human line is heard at its own point; with the
+   voice off it passes in 4.5 seconds.
 
 No other mismatch was found between the timeline's labels (`milestones`), their `events`/`origins` records and the period cards for
 the facts used here.
