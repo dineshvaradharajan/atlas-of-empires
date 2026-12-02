@@ -160,6 +160,7 @@ def page(path, title, description, body, crumbs=(), image=None, image_alt="", js
 <link rel="stylesheet" href="/fonts/fonts-pages.css">
 <link rel="stylesheet" href="/pages.css">
 <link rel="stylesheet" href="/report/report.css">
+<script src="/analytics.js" async></script>
 <script type="application/ld+json">{json.dumps(ld if len(ld) > 1 else ld[0], ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")}</script>
 </head>
 <body>
