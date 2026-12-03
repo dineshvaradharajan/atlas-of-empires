@@ -1,4 +1,4 @@
-/* Stories of the universe (public/universe/stories/): eight animated stories, each a few chapters long, drawn on one 2D canvas.
+/* Stories of the universe (public/universe/stories/): nine animated stories, each a few chapters long, drawn on one 2D canvas.
    A chapter is a text (with its facts and sources) and a draw(v, t) function: v is the free area beside the text card, t the seconds
    since the chapter began. Chapters cross-fade; a story plays through and stops on its last chapter. Address: #<story>/<chapter>.
    Sizes and distances are to scale wherever a chapter says so; colours, glows and surface patterns are an artist's impression. */
@@ -1181,7 +1181,123 @@ const S8 = {
       draw(v, t) { const u = above(v); cover(PIC.sail, area(u, 0, v.ph ? .42 : .45), t, { dim: .3, fx: .6 }); timeLadder(v, t, area(u, v.ph ? .44 : .47, 1), v.ph ? ['voyager', 'parker', 'starshot', 'light'] : ['jet', 'voyager', 'parker', 'starshot', 'light'], 'starshot'); } },
   ],
 };
-STORIES.push(S3, S4, S5, S6, S7, S8);
+// ---------------------------------------------------------------- story 9: the far future
+// The Moon and the Sun seen from the Earth: today almost the same size (0.52° and 0.53°), so the Moon can just cover the Sun. The Moon
+// drifts 3.83 cm a year further away (lunar laser ranging); in about 600 million years it can no longer cover the Sun at all
+function eclipse(v, t) {
+  const k = ease((t - 1.5) / 7), myr = 620 * k, R = v.s * .17, cy = v.cy - v.h * .14, cx = v.cx;
+  const moonKm = 384400 + 3.83e-5 * myr * 1e6, rm = R * lerp(1.03, .975, k); // the Moon near its closest, a little wider than the Sun today; narrower later (drawn, not computed)
+  const slide = CALM ? 0 : Math.sin(t * .5) * R * .06;
+  glow(cx, cy, R * 3.2, [255, 214, 150], .55); disc(cx, cy, R, '#fff4dc');
+  const gap = R - rm; if (gap > 1) { g.save(); g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.arc(cx + slide, cy, rm, 0, TAU, true); g.fillStyle = 'rgba(255,236,200,.9)'; g.fill('evenodd'); g.restore(); }
+  disc(cx + slide, cy, rm, '#05070d');
+  if (gap <= 1) { g.save(); g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; line(cx + Math.cos(a) * R, cy + Math.sin(a) * R, cx + Math.cos(a) * R * 1.7, cy + Math.sin(a) * R * 1.7, 'rgba(255,240,220,.12)', 3); } g.restore(); }
+  label(cx, cy + R * 1.9 + 10, myr < 5 ? 'Today: the Moon just covers the Sun' : `In ${fmt(myr)} million years`, myr < 5 ? 'a total eclipse, with the corona showing' : `the Moon is ${fmt(moonKm - 384400)} km further away`, { size: 14, color: '#f4efe6' });
+  if (myr > 560) label(cx, cy + R * 1.9 + 50, 'Only a ring of Sun is left: no more total eclipses', null, { size: 12.5, color: '#ffd27a', a: ease((myr - 560) / 60) });
+}
+// a schematic of the continents closing into one: six blocks drift to the middle and fuse, and the inland turns hot.
+// Not a map: the shapes and the paths are only there to show the idea
+const CONTS = [[-.42, -.2, .17, .11], [-.38, .2, .12, .14], [.05, -.26, .15, .12], [.05, .12, .11, .16], [.36, -.1, .2, .14], [.4, .3, .1, .07]];
+function supercontinent(v, t) {
+  const k = ease((t - 1) / 6.5), S = v.s * .95, cx = v.cx, cy = v.cy - v.h * .04, heat = ease((t - 6.5) / 3);
+  g.save(); g.beginPath(); g.ellipse(cx, cy, S * .62, S * .4, 0, 0, TAU); g.fillStyle = '#0d2a44'; g.fill(); g.clip();
+  const R = rng(7);
+  CONTS.forEach(([x, y, w, h], i) => {
+    const tx = x * .28, ty = y * .3, X = cx + lerp(x, tx, k) * S, Y = cy + lerp(y, ty, k) * S, ph = R() * TAU;
+    g.beginPath(); for (let j = 0; j <= 24; j++) { const a = j / 24 * TAU, wob = 1 + .12 * Math.sin(a * 3 + ph) + .07 * Math.sin(a * 5 + ph * 2); g.lineTo(X + Math.cos(a) * w * S * wob * (1 + .25 * k), Y + Math.sin(a) * h * S * wob * (1 + .25 * k)); }
+    g.fillStyle = rgba(mixc([92, 128, 84], [196, 92, 52], heat * .85)); g.fill();
+  });
+  if (heat > 0) { const gr = g.createRadialGradient(cx, cy, 0, cx, cy, S * .26); gr.addColorStop(0, `rgba(255,96,40,${.65 * heat})`); gr.addColorStop(1, 'rgba(255,96,40,0)'); g.fillStyle = gr; g.fillRect(cx - S, cy - S, 2 * S, 2 * S); }
+  g.restore(); ring(cx, cy, S * .62, 'rgba(244,239,230,.25)', 1, null, S * .4);
+  label(cx, cy + S * .4 + 24, k < .98 ? `${fmt(k * 250)} million years from now` : 'About 250 million years from now: one continent', heat > .5 ? 'the hot inland is shown in red' : 'a schematic, not a map', { size: 13 });
+}
+// the Sun's light grows about 1% every 110 million years; the Earth's story over the next 1.5 billion years along one bar
+const SUNRISE = [[0, 'Today'], [1.0, 'About 1 billion years: too little CO₂ for plants; the oxygen runs out'], [1.5, 'About 1–1.5 billion years: the oceans boil away']];
+function brighter(v, t) {
+  const k = ease((t - .6) / 8), gyr = 1.5 * k, lum = 1 + gyr * 1e3 / 110 * .01, x0 = v.x0 + 30, x1 = v.x1 - 30, by = v.y1 - SUBH(v) - 40, cy = v.cy - v.h * .1;
+  const sx = v.x0 + v.w * .28, ex = v.x0 + v.w * .7, er = v.s * .1;
+  glow(sx, cy, v.s * .3 * lum, [255, 214, 150], .5 * lum); star(sx, cy, v.s * .09 * Math.pow(lum, .5), [255, 226, 170], t, 4);
+  const ocean = clamp(1 - (gyr - .9) / .6, 0, 1), green = clamp(1 - (gyr - .7) / .4, 0, 1);
+  disc(ex, cy, er, rgba(mixc([170, 120, 80], [40, 96, 170], ocean)));
+  if (green > 0) { g.save(); g.beginPath(); g.arc(ex, cy, er, 0, TAU); g.clip(); const R = rng(9); for (let i = 0; i < 7; i++) { g.beginPath(); g.ellipse(ex + (R() - .5) * er * 1.4, cy + (R() - .5) * er * 1.4, er * (.15 + R() * .25), er * (.1 + R() * .18), R() * 3, 0, TAU); g.fillStyle = rgba([70, 130, 70], .9 * green); g.fill(); } g.restore(); }
+  if (ocean < 1) glow(ex, cy, er * 1.6, [255, 255, 255], .25 * (1 - ocean));
+  label(ex, cy + er + 22, 'The Earth', null, { size: 12.5 }); label(sx, cy + v.s * .16 + 18, `The Sun: ${Math.round((lum - 1) * 100)}% brighter than today`, null, { size: 12.5, color: '#ffd27a' });
+  const X = (gy) => lerp(x0, x1, gy / 1.5); line(x0, by, x1, by, 'rgba(244,239,230,.2)', 4); line(x0, by, X(gyr), by, 'rgba(255,176,112,.85)', 4);
+  SUNRISE.forEach(([gy, txt], i) => { if (gyr + .01 < gy) return; disc(X(gy), by, 4, '#ffd27a'); label(X(gy), by - 14 - (i === 1 ? 18 : 0), txt, null, { size: v.ph ? 10.5 : 12, align: i === 0 ? 'left' : i === 2 ? 'right' : 'center' }); });
+}
+// Andromeda on its way: the classic forecast is a meeting in about 4.5 billion years; since 2025 the odds of a merger within 10 billion are
+// about even, so the picture plays both endings
+function andromeda(v, t) {
+  const k = ease((t - .8) / 6), miss = t > 7.4, m = miss ? ease((t - 7.4) / 3) : 0;
+  const start = GX.M31, near = [GX.M31[0] * .12, GX.M31[1] * .12], away = [GX.M31[0] * .12 + 600000, GX.M31[1] * .12 - 900000];
+  const pos = miss ? [lerp(near[0], away[0], m), lerp(near[1], away[1], m)] : [lerp(start[0], near[0], k), lerp(start[1], near[1], k)];
+  const d = Math.hypot(pos[0], pos[1]), G = galaxies(v, t, [pos[0] * .5, pos[1] * .5, Math.max(d * 1.9, 520000)], { m31: pos, dwarfs: .6 }); // the view keeps both galaxies in frame as they close
+  label(G.a3[0], G.a3[1] - 40, 'Andromeda', `${(2.5 * (1 - k * .88)).toFixed(1)} million light years away`, { size: 12.5, a: miss ? 1 - m : 1 });
+  if (t > 6.6 && !miss) label(v.cx, v.y1 - SUBH(v) - 20, 'One ending: they meet in about 4.5 billion years, and merge', null, { size: 13.5, color: '#ffd27a', a: ease((t - 6.6) / .6) });
+  if (miss) label(v.cx, v.y1 - SUBH(v) - 20, 'The other: they pass and drift apart. Since 2025: about even odds', null, { size: 13.5, color: '#b89cff', a: ease(m / .3) });
+}
+// the Sun as a red giant: about 5.4 billion years from now it leaves the main sequence; at its largest, 7.6 billion years from now,
+// it is 256 times today's width, past the Earth's orbit; then it sheds its outer layers and its core stays, a white dwarf
+function redGiant(v, t) {
+  const pxAU = Math.min(v.w, v.h) * .4, cx = v.cx, cy = v.cy - v.h * .03, k = ease((t - .8) / 6), shrink = ease((t - 8.4) / 2);
+  for (const [n, a] of [['Mercury', .387], ['Venus', .723], ['Earth', 1], ['Mars', 1.524]]) { const r = a * pxAU; ring(cx, cy, r, 'rgba(244,239,230,.22)'); if (r > k * 1.2 * pxAU * (1 - shrink) && !(n !== 'Mars' && shrink > 0)) { const th = a * 4 + (CALM ? 1 : t * .3 / Math.pow(a, 1.5)); planet(cx + Math.cos(th) * r, cy + Math.sin(th) * r, 4, n.toLowerCase(), t); label(cx + Math.cos(th) * r, cy + Math.sin(th) * r - 10, n, null, { size: 11 }); } }
+  const r = lerp(lerp(.00465, 1.2, k), .0001, shrink) * pxAU, c = mixc(mixc([255, 226, 170], [255, 110, 70], k), [236, 242, 255], shrink);
+  if (shrink < 1) star(cx, cy, Math.max(r, 3), c, t, 6, 1 + k);
+  if (shrink > .2) { ring(cx, cy, pxAU * (1.3 + shrink * .5), `rgba(150,200,255,${.35 * (1 - shrink * .6)})`, 6); disc(cx, cy, 3, '#eef4ff'); glow(cx, cy, 14, [220, 235, 255], .9); }
+  const say = shrink > .5 ? ['A white dwarf: half the Sun\'s mass, about the Earth\'s size', 'its outer layers drift off as a glowing shell'] : k > .95 ? ['7.6 billion years from now: 256 times today\'s width', 'Mercury, Venus and very likely the Earth are swallowed'] : [`${(5.4 * ease(t / 2) + 2.2 * k).toFixed(1)} billion years from now`, 'the Sun swells into a red giant'];
+  label(cx, v.y0 + 16, say[0], say[1], { size: 13.5 });
+}
+// the far end in powers of ten, from 10 billion to a googol (10¹⁰⁰) years: one step on the scale is ten times the last
+const ENDS = [[10, 'The universe today', '13.8 billion years old'], [13, 'The smallest red dwarfs fade', 'about 10 trillion years'], [14, 'No new stars form', 'about 100 trillion years'], [65, 'A black hole of the Sun\'s mass evaporates', 'about 10⁶⁵ years'], [98, 'The largest black holes are gone', 'about 10⁹⁸ years'], [100, 'Little but faint light remains', '10¹⁰⁰ years: a googol']];
+function farEnd(v, t) {
+  const x0 = v.x0 + 30, x1 = v.x1 - 30, y = v.cy + v.h * .05, X = (e) => lerp(x0, x1, (e - 10) / 90), k = ease((t - .6) / 9), now = lerp(10, 100, k);
+  const R = rng(13), n = 260, lit = 1 - ease((now - 12) / 3);
+  for (let i = 0; i < n; i++) { const sx = v.x0 + R() * v.w, sy = v.y0 + R() * (y - v.y0 - 60); const a = lit * (.3 + .7 * R()); if (a > .02) disc(sx, sy, .6 + R() * 1.2, `rgba(255,${200 + 55 * R() | 0},${170 + 80 * R() | 0},${a})`); }
+  if (now > 14 && now < 99) for (let i = 0; i < 5; i++) { const bx = v.x0 + v.w * (.15 + .17 * i), by = v.y0 + 40 + 30 * (i % 2), a = 1 - ease((now - (60 + i * 8)) / 6); if (a > 0) { ring(bx, by, 7, `rgba(255,180,120,${.6 * a})`, 2); disc(bx, by, 6, '#000'); } }
+  line(x0, y, x1, y, 'rgba(244,239,230,.25)', 3); line(x0, y, X(now), y, 'rgba(201,160,255,.85)', 3);
+  for (let e = 10; e <= 100; e += 10) label(X(e), y + 22, `10${String(e).split('').map((d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]).join('')}`, null, { size: 10.5, color: '#8a877f', w: 400 });
+  const LIFT = [-56, 50, -104, 50, -56, 50]; // the first three crowd the left end: they take turns above and below, at two heights
+  ENDS.forEach(([e, a, b], i) => { if (now + .5 < e) return; const x = X(e), dy = LIFT[i]; disc(x, y, 4, '#c9a0ff'); line(x, y, x, y + dy * .62, 'rgba(201,160,255,.4)'); label(x, y + dy, a, b, { size: v.ph ? 10 : 12, align: x < x0 + 80 ? 'left' : x > x1 - 80 ? 'right' : 'center' }); });
+}
+const S9 = {
+  thumb: 4, thumbT: 7, id: 'far-future', title: 'The far future', short: 'Far future', accent: '#c9a0ff',
+  blurb: 'The Moon drifting away, one continent again, a brighter Sun, Andromeda, a red giant and the last light of the stars.',
+  chapters: [
+    { short: 'Eclipses', title: 'The last total eclipse',
+      text: 'The Moon moves about 3.8 cm further from the Earth every year, and its pull slowly lengthens our day. Today it looks just big enough to cover the Sun, which is why we see total eclipses. In about 600 million years it will have drifted far enough that total eclipses begin to disappear, leaving only a ring of Sun.',
+      facts: [['The Moon moves away', '3.8 cm a year'], ['The day grows longer, from tides', 'about 2.4 ms a century'], ['Total eclipses begin to end', 'in about 600 million years']],
+      src: 'Sources: Williams & Boggs 2016, Celestial Mechanics and Dynamical Astronomy 126:89 (lunar laser ranging); eclipses: Meeus 2002, More Mathematical Astronomy Morsels', dur: 12,
+      live: (t) => `In ${fmt(620 * ease((t - 1.5) / 7))} million years`,
+      draw(v, t) { eclipse(v, t); } },
+    { short: 'Supercontinent', title: 'One continent again',
+      text: 'The continents keep moving a few centimetres a year, and in about 200 to 250 million years they should join into a new supercontinent; geologists have proposed four versions, from Pangaea Ultima to Amasia. A 2023 study of Pangaea Ultima found that only 8 to 16% of its land would be cool enough for mammals, against about two-thirds today.',
+      facts: [['A new supercontinent', 'in about 200–250 million years'], ['Land cool enough for mammals', '8–16% (today about 66%)'], ['Proposed versions', 'Pangaea Ultima, Novopangaea, Aurica, Amasia']],
+      src: 'Sources: Davies, Green & Duarte 2018, Global and Planetary Change 169:133; Farnsworth et al. 2023, Nature Geoscience 16:901', dur: 13,
+      draw(v, t) { supercontinent(v, t); } },
+    { short: 'Brighter Sun', title: 'A Sun too bright',
+      text: 'The Sun grows about 1% brighter every 110 million years. In about a billion years the extra warmth will draw so much carbon dioxide out of the air that plants can no longer grow, and the oxygen they make will run out. Between about 1 and 1.5 billion years from now, the oceans will boil away.',
+      facts: [['The Sun brightens', '1% every 110 million years'], ['Oxygen in the air below 1% of today', 'about 1.1 billion years'], ['The oceans boil away', 'about 1–1.5 billion years']],
+      src: 'Sources: Schröder & Smith 2008, MNRAS 386:155; Ozaki & Reinhard 2021, Nature Geoscience 14:138; Leconte et al. 2013, Nature 504:268; Wolf & Toon 2014, Geophysical Research Letters 41:167', dur: 13,
+      live: (t) => `${(1.5 * ease((t - .6) / 8)).toFixed(2)} billion years from now`,
+      draw(v, t) { brighter(v, t); } },
+    { short: 'Andromeda', title: 'Andromeda: a coin toss',
+      text: 'The Andromeda galaxy is coming towards us at about 110 km/s. For a decade the forecast was a collision and merger beginning in about 4.5 billion years. In 2025 astronomers ran 100,000 simulations that included the smaller galaxies around both, and found only about even odds that the two merge within 10 billion years.',
+      facts: [['Andromeda approaches at', 'about 110 km/s'], ['First close pass, classic forecast', 'about 4.5 billion years'], ['Chance of a merger within 10 billion years', 'about 50% (2025)']],
+      src: 'Sources: van der Marel et al. 2019, ApJ 872:24 (Gaia); Sawala et al. 2025, Nature Astronomy, doi:10.1038/s41550-025-02563-1', dur: 13,
+      draw(v, t) { andromeda(v, t); } },
+    { short: 'Red giant', title: 'The Sun becomes a red giant',
+      text: 'In about 5.4 billion years the Sun will run out of hydrogen at its core and begin to swell. At its largest, about 7.6 billion years from now, it will be 256 times its present width, reaching past the Earth\'s orbit: Mercury, Venus and very likely the Earth will be swallowed. Then it will shed its outer layers, leaving a white dwarf about the size of the Earth.',
+      facts: [['Leaves the main sequence', 'in about 5.4 billion years'], ['At its largest, 7.6 billion years from now', '256 times today\'s width'], ['What remains', 'a white dwarf, 0.54 of the Sun\'s mass']],
+      src: 'Source: Schröder & Smith 2008, "Distant future of the Sun and Earth revisited", MNRAS 386:155', dur: 13,
+      draw(v, t) { redGiant(v, t); } },
+    { short: 'Last light', title: 'The last light',
+      text: 'The smallest red dwarfs will shine for about 10 trillion years, and new stars will stop forming at about 100 trillion. Black holes will be the last things left: one with the Sun\'s mass evaporates in about 10⁶⁵ years, the largest in about 10⁹⁸. Each step on this scale is ten times the one before it.',
+      facts: [['The smallest red dwarfs fade', 'after about 10 trillion years'], ['The last new stars', 'about 100 trillion years'], ['The largest black holes evaporate', 'about 10⁹⁸ years']],
+      src: 'Source: Adams & Laughlin 1997, "A dying universe", Reviews of Modern Physics 69:337', dur: 14,
+      draw(v, t) { farEnd(v, t); } },
+  ],
+};
+STORIES.push(S3, S4, S5, S6, S7, S8, S9);
 
 // ---------------------------------------------------------------- the page: picker, chapters, dock, playback
 const FADE = .9;

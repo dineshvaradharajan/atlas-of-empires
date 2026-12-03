@@ -1,3 +1,7 @@
 # The combined atlas was first published at /one/; it is the home page now
 /one / 301
 /one/ / 301
+
+# /embed/... is the whole site again, for other sites' frames: public/_headers lets those paths be framed anywhere and keeps them out of search
+/embed /embed/ 301
+/embed/* /:splat 200

@@ -34,3 +34,12 @@
   Cache-Control: public, max-age=2592000
 /favicon.ico
   Cache-Control: public, max-age=2592000
+
+# The embeddable copy of the site (public/_redirects: /embed/* serves the same files). Other sites may frame it, so the policy above is
+# replaced here with one that differs only in frame-ancestors; it is not for search engines, which index the pages themselves
+/embed/*
+  ! Content-Security-Policy
+  ! X-Frame-Options
+  ! Cross-Origin-Opener-Policy
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://*.googletagmanager.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://upload.wikimedia.org https://thumb.wikimedia.org https://iiif.archive.org https://*.loc.gov https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://cloudflareinsights.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; worker-src 'self' blob:; frame-ancestors *; base-uri 'self'; form-action 'none'; object-src 'none'; upgrade-insecure-requests
+  X-Robots-Tag: noindex

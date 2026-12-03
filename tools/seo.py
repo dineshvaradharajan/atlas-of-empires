@@ -35,7 +35,7 @@ SITE = "https://www.worldatlas.site"
 NAME = "The World Atlas"
 TAGLINE = "An interactive map of world history from 10,000 BCE to today"
 SECTIONS = {"empires": "Empires", "wars": "Wars", "moments": "Moments", "eras": "Chapters", "realms": "Realms", "sites": "Ancient sites"}
-OUTPUTS = list(SECTIONS) + ["earth", "about", "sitemap.xml", "llms.txt", "404.html"]  # plus sitemap-<section>.xml
+OUTPUTS = list(SECTIONS) + ["earth", "teach", "about", "sitemap.xml", "llms.txt", "404.html"]  # plus sitemap-<section>.xml
 REGIONS = {"southern-africa": "Southern Africa", "northern-africa": "Northern Africa", "europe": "Europe",
            "middle-east-south-asia": "Middle East & South Asia", "north-central-asia": "Northern & Central Asia",
            "east-asia": "East Asia", "southeast-asia": "Southeast Asia", "northern-north-america": "Northern North America",
@@ -133,7 +133,7 @@ def page(path, title, description, body, crumbs=(), image=None, image_alt="", js
     crumbs_html = " <span aria-hidden=\"true\">›</span> ".join(
         f'<a href="{esc(h)}">{esc(n)}</a>' for n, h in trail[:-1]) if len(trail) > 1 else ""
     nav = "".join(f'<a href="/{k}/">{esc(v)}</a>' for k, v in SECTIONS.items())
-    more = '<a href="/earth/">The ancient Earth</a><a href="/universe/">The universe before the Earth</a>'
+    more = '<a href="/earth/">The ancient Earth</a><a href="/universe/">The universe before the Earth</a><a href="/teach/">For teachers</a>'
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -253,7 +253,7 @@ _RECON_SRC = {}
 
 def universe_lists(P):
     """The universe film's ten scenes (SCENES in public/universe/universe.js), its stories (public/universe/stories.json, which name the
-    film's turning points) and the eight stories of /universe/stories/ (stories.js): (link, title, line) each, for llms.txt. Read from the
+    film's turning points) and the nine stories of /universe/stories/ (stories.js): (link, title, line) each, for llms.txt. Read from the
     scripts, so the lists follow them; a script whose shape changed stops the build here rather than listing nothing."""
     U = os.path.join(P, "universe")
     js = open(os.path.join(U, "universe.js"), encoding="utf-8").read()
@@ -263,7 +263,7 @@ def universe_lists(P):
     sj = open(os.path.join(U, "stories", "stories.js"), encoding="utf-8").read()
     unq = lambda t: t.replace("\\'", "'")
     stories = [(f"/universe/stories/#{i}/1", unq(t), unq(b)) for i, t, b in re.findall(r"id: '([\w-]+)', title: '((?:[^'\\]|\\.)*)'.*?\n\s*blurb: '((?:[^'\\]|\\.)*)'", sj)]
-    if len(scenes) != 10 or not films or len(stories) < 8:
+    if len(scenes) != 10 or not films or len(stories) < 9:
         sys.exit(f"seo: universe lists not read ({len(scenes)} scenes, {len(films)} film stories, {len(stories)} stories): has the shape of universe.js or stories.js changed?")
     return scenes, films, stories
 
@@ -708,6 +708,88 @@ def main():
         emit("eras", path, title, desc, page(path, title, desc, body, [("Chapters", "/eras/"), (f"{y}: {e['title']}", path)], image=og_image("eras", e["year"]), jsonld=[ld]),
              f"The world in {y}: {e['title']}")
 
+    # ---- for teachers: a printable lesson sheet for each chapter, and one page on using the atlas in class (with embed codes, public/teach.js)
+    # The activities are built from the chapter's own data (its powers, events and regions), so every answer is on the sheet or the map.
+    teach_path = lambda e: era_path(e).replace("/eras/", "/teach/", 1)
+    def embed_code(hash_, title):  # /embed/ is the whole site again, allowed inside other sites' frames (public/_redirects, public/_headers)
+        return f'<iframe src="{SITE}/embed/#{hash_}" title="{esc(title)}" width="100%" height="560" style="border:0;border-radius:12px" loading="lazy" allowfullscreen></iframe>'
+    for i, e in enumerate(eras):
+        path, y = teach_path(e), yr(e["year"])
+        lo, hi = era_range(i)
+        prev = eras[i - 1] if i else None
+        title = ttl(f"Lesson sheet: the world in {y}", f", {e['title']}")
+        desc = clip(f"A printable lesson sheet for the world in {y}, {e['title']}: the map, the great powers, a timeline to put in order, questions and an answer key.")
+        body = f'<p class="kicker">Lesson sheet · {esc(e["age"])}</p><h1>The world in {esc(y)}</h1><p class="sub">{esc(e["title"])}</p>'
+        body += '<p class="noprint"><button type="button" class="btn" data-print>Print this sheet</button> <a href="/teach/">All lesson sheets and how to use them</a></p>'
+        img = og_image("eras", e["year"])
+        if img:
+            body += f'<figure><img src="{esc(img.replace(SITE, '', 1))}" alt="The map of the world in {esc(y)}" loading="lazy"><figcaption>The world in {esc(y)} on the atlas. Open it live at {esc(SITE)}/#{e["year"]}</figcaption></figure>'
+        body += f"<section><h2>What was happening</h2>{lede(e['overview'])}</section>"
+        powers = [p_ for p_ in (e.get("powers") or []) if p_.get("name")]
+        if powers:
+            rows = "".join(f"<tr><td><b>{esc(p_['name'])}</b></td><td>{esc(p_.get('ruler') or '')}</td><td>{esc(p_.get('capital') or '')}</td></tr>" for p_ in powers)
+            body += f'<section><h2>The great powers</h2><table class="tl"><tr><th>Power</th><th>Ruler</th><th>Capital</th></tr>{rows}</table></section>'
+        acts, key = [], []
+        if len(powers) >= 2:
+            names = [p_["name"] for p_ in powers[:3]]
+            acts.append(f"<b>Read the map.</b> Open the map at {esc(y)}. Find {esc(', '.join(names[:-1]))} and {esc(names[-1])}. Which covers the most land? Which present-day countries lie inside each?")
+        evs = [x for x in (e.get("events") or []) if x.get("text")][:6]
+        if len(evs) >= 3:
+            order = sorted(range(len(evs)), key=lambda k: hashlib.md5(f"{e['year']}:{k}".encode()).hexdigest())  # the same shuffle on every build
+            letters = "ABCDEF"
+            items = "".join(f"<li><b>{letters[j]}.</b> {esc(evs[k]['text'])}</li>" for j, k in enumerate(order))
+            acts.append(f"<b>Put these in order,</b> earliest first:<ol class=\"plain\">{items}</ol>")
+            key.append("Order: " + ", ".join(f"{letters[order.index(k)]} ({esc(yr(evs[k]['year']))})" for k in sorted(range(len(evs)), key=lambda k: evs[k]["year"])))
+        if prev:
+            py = yr(prev["year"])
+            before = {p_["name"] for p_ in (prev.get("powers") or [])}
+            new = [p_["name"] for p_ in powers if p_["name"] not in before]
+            acts.append(f"<b>What changed?</b> Open the map at {esc(py)}, then at {esc(y)}. Name one power that grew, one that shrank and one that is new.")
+            if new:
+                key.append(f"New among this chapter's great powers since {esc(py)}: {esc(', '.join(new[:4]))}.")
+        regs = [REGIONS.get(k, k) for k, v in (e.get("regions") or {}).items() if v]
+        if regs:
+            acts.append(f"<b>Region by region.</b> Choose one region ({esc(', '.join(regs))}). Read its paragraph on the chapter page and explain in two sentences what was happening there.")
+        mo = [m for m in moments if lo <= m["year"] < hi][:3]
+        if mo:
+            acts.append("<b>A moment that mattered.</b> Read " + " or ".join(f'<a href="/moments/{m["id"]}/">{esc(m["title"])}</a>' for m in mo) + ". What changed because of it?")
+        if acts:
+            body += '<section><h2>Activities</h2><ol class="acts">' + "".join(f"<li>{a}</li>" for a in acts) + "</ol></section>"
+        if key:
+            body += '<section class="key"><h2>Answer key</h2>' + "".join(f"<p>{k}</p>" for k in key) + "</section>"
+        body += f'<section class="noprint"><h2>Put this map on your class page</h2><p>Copy this code into a class website, Google Sites page or learning platform that accepts embedded frames. It shows the live map at {esc(y)}; students can move through time from there.</p><textarea class="embed" readonly rows="4" aria-label="Embed code for the map in {esc(y)}">{esc(embed_code(str(e["year"]), f"The World Atlas: the world in {y}"))}</textarea></section>'
+        body += links([(era_path(e), f"The chapter: the world in {y}", "the full text, events and sources")] + [(teach_path(x), f"Lesson sheet: the world in {yr(x['year'])}", lab) for x, lab in ((prev, "previous"), (eras[i + 1] if i + 1 < len(eras) else None, "next")) if x], "More")
+        body += sources(e["sources"])
+        out.append((path, page(path, title, desc, body, [("For teachers", "/teach/"), (f"Lesson sheet: {y}", path)], image=img).replace("</body>", '<script src="/teach.js" defer></script>\n</body>')))
+        pages["pages"].append((path, f"Lesson sheet: the world in {y}", desc))
+    # the teachers' page
+    path = "/teach/"
+    desc = "Using The World Atlas in class: a printable lesson sheet for each of the 49 chapters, map and story embeds for class websites, and ideas for lessons from the Big Bang to today."
+    ages = []
+    for e in eras:
+        if not ages or ages[-1][0] != e["age"]:
+            ages.append((e["age"], []))
+        ages[-1][1].append(e)
+    body = '<p class="kicker">For teachers</p><h1>The World Atlas in class</h1>'
+    body += lede("The atlas is one timeline from the Earth's formation to today: a map of who ruled what in any year since 10,000 BCE, a globe of the ancient Earth, and animated stories about the universe. Every number and border on it comes with its source. Here are printable lesson sheets for each chapter, embed codes for your class website, and a few ways to use it in a lesson.")
+    body += "<section><h2>Lesson sheets, one for each chapter</h2><p>Each sheet has the map of that year, what was happening, the great powers, activities built from the chapter (reading the map, putting events in order, comparing with the chapter before) and an answer key. Print them, or open them on a projector.</p>"
+    body += "".join(f'<h3>{esc(a)}</h3><ul class="links cols">' + "".join(f'<li><a href="{teach_path(x)}">The world in {esc(yr(x["year"]))}</a> <span>{esc(x["title"])}</span></li>' for x in es) + "</ul>" for a, es in ages) + "</section>"
+    body += """<section><h2>Five lessons in ten minutes each</h2><ol class="acts">
+<li><b>Then and now.</b> Open the map at your country's founding year and at today. What was there before?</li>
+<li><b>Rise and fall.</b> Pick an empire from <a href="/empires/">the empire profiles</a>, press play, and watch it grow and break apart. When was it largest, and why did it shrink?</li>
+<li><b>Same time, different places.</b> Open the map at 500 BCE and read the region paragraphs: Athens, the Persian Empire, the Buddha's India and Confucius's China were all within a few decades of each other.</li>
+<li><b>How big is big?</b> Play the universe story <a href="/universe/stories/#proxima/1">The road to Proxima b</a> and work out how many generations the trip would take at each speed.</li>
+<li><b>Deep time.</b> On the Earth side of the timeline, follow <a href="/earth/">the ancient Earth</a> from the first life to the dinosaurs, and compare how long each period lasted with the whole of written history.</li>
+</ol></section>"""
+    body += """<section class="embedder"><h2>Embed the atlas on a class website</h2><p>Choose what to show, then copy the code into any page that accepts embedded frames (Google Sites, Canvas, Moodle, Teams, WordPress). Embedded pages carry no analytics.</p>
+<form id="embedform"><label>Show <select name="what"><option value="map">The world map at a year</option><option value="film">The film of the universe before the Earth</option><option value="stories">The universe stories</option><option value="earth">The ancient Earth (globe)</option></select></label>
+<label class="yr">Year <input name="year" type="number" value="1492" min="-10000" max="2026" step="1"> <span class="note">negative for BCE (−500 is 500 BCE)</span></label>
+<label>Height <input name="h" type="number" value="560" min="300" max="1200" step="20"> px</label></form>
+<textarea class="embed" id="embedcode" readonly rows="4" aria-label="Embed code"></textarea><p><button type="button" class="btn" id="embedcopy">Copy the code</button> <span class="note" id="embednote"></span></p></section>"""
+    body += f"""<section><h2>Using it freely</h2><p>The atlas's own writing is released under the MIT licence, so you can copy and adapt it for class. The borders come from Cliopatria (Seshat Global History Databank) under CC BY 4.0: please credit "The World Atlas, borders from Cliopatria". Pictures keep their own licences, named under each one. Found a mistake? Every page has a "Report an issue" button.</p></section>"""
+    out.append((path, page(path, f"For teachers: The World Atlas in class | {NAME}", desc, body, [("For teachers", path)]).replace("</body>", '<script src="/teach.js" defer></script>\n</body>')))
+    pages["pages"].append((path, "For teachers: The World Atlas in class", desc))
+
     # ---- realms (every state in the border data)
     for n in sorted(R, key=lambda n: (r_start(n), n)):
         r, path, name = R[n], realm_path(n), clean(n)
@@ -925,7 +1007,7 @@ def main():
              '<p><b>Before people.</b> The same timeline runs back past 10,000 BCE to <a href="/earth/">the ancient Earth</a>: a globe of its '
              'continents in every geological period from its formation 4.57 billion years ago, with stories of life and '
              '<a href="/earth-life-sizes/">galleries of animals by size</a>. Before that, <a href="/universe/">a film of the universe</a> '
-             'runs from the Big Bang to the young Earth, beside <a href="/universe/stories/">eight stories</a> about the planets, the stars, the galaxies and the search for life beyond the Earth.</p>'
+             'runs from the Big Bang to the young Earth, beside <a href="/universe/stories/">nine stories</a> about the planets, the stars, the galaxies, the search for life beyond the Earth and the far future.</p>'
              '<p>All historical borders are scholarly approximations. Areas with no recorded state are grey; peoples and polities missing from '
              'the border data appear as an approximate hatched layer.</p></section>')
     body += '<section><h2>Credits</h2>'
@@ -943,6 +1025,10 @@ def main():
         "<b>Ice sheets</b>: NADI-1, Dalton et al. 2023, <i>Quaternary Science Reviews</i> 321:108345 (" + L("https://zenodo.org/records/8161764", "data, CC BY 4.0") + "); DATED-1, Hughes et al. 2016, <i>Boreas</i> 45:1–45 (" + L("https://doi.pangaea.de/10.1594/PANGAEA.848117", "data, CC BY 3.0") + "); Stroeven et al. 2016 for Scandinavia's last ice; present-day Greenland ice from Natural Earth.",
         "<b>War storyboards</b>: front lines, occupied areas and battles traced for this atlas from campaign maps (West Point atlases and Wikimedia Commons maps) and cited statements; each war lists its sources.",
     ])
+    body += '<h3 id="lines">Population, cities and temperature (the lines above the home page\'s timeline)</h3>' + ol([
+        "World population: " + L("https://ourworldindata.org/grapher/population", "Our World in Data, Population, long-run data") + ", from HYDE 3.3 (Klein Goldewijk et al. 2017, <i>Earth System Science Data</i> 9:927) to 1800, Gapminder v7 to 1950 and UN World Population Prospects 2024 after (CC BY 4.0). Figures before about 1800 are modelled estimates, uncertain by up to a factor of two in early times.",
+        "The largest city: Reba, Reitsma &amp; Seto 2016, " + L("https://doi.org/10.1038/sdata.2016.34", "“Spatializing 6,000 years of global urbanization from 3700 BC to AD 2000”") + ", <i>Scientific Data</i> 3:160034 (CC BY 4.0), from Modelski 2003 to AD 900 and Chandler 1987 after; then " + L("https://population.un.org/wup/", "UN World Urbanization Prospects 2018") + " (urban agglomerations, CC BY 3.0 IGO) from 1950, with its projections after 2018. Ancient figures are rounded guesses, and the compilers disagree (for AD 1000 Modelski has Baghdad at 1.5 million, Chandler Córdoba at 450,000). The UN's 2025 revision draws cities differently and ranks Jakarta first.",
+        "Global temperature: Kaufman et al. 2020, " + L("https://doi.org/10.1038/s41597-020-0530-7", "“Holocene global mean surface temperature, a multi-method reconstruction approach”") + ", <i>Scientific Data</i> 7:201, 100-year averages to 1750 against 1800–1900; then HadCRUT5.1 (Morice et al. 2021, <i>Journal of Geophysical Research: Atmospheres</i> 126:e2019JD032361) against its 1850–1900 mean, by decade to the 2010s and by year after. Contains public sector information licensed under the Open Government Licence v3.0. The reconstruction cannot show short peaks, and other reconstructions (Osman et al. 2021) draw the last 10,000 years without the warm peak about 6,500 years ago."])
     body += '<h3>Pictures</h3>' + ol([
         "<b>" + L("https://commons.wikimedia.org/", "Wikimedia Commons") + f"</b>: {len(commons):,} reference maps, {n_leads} empire pictures and {n_site_pics} site photos, each credited with its author and licence where it appears (CC BY, CC BY-SA, CC0 or public domain).",
         f"<b>Period photos and newspapers</b> ({n_moment_pics} moments): Wikimedia Commons, the Library of Congress (Chronicling America), the US National Archives, UN Archives and the Internet Archive, each credited where shown.",
@@ -1031,7 +1117,7 @@ def main():
             + links([(f"/earth/{u['id']}/", u["name"], between(u["from"], u["to"])) for u in eunits], "Periods")
             + links(galleries, "Animals by size")
             + links([("/universe/", "The universe before the Earth", "A film from the Big Bang, 13.8 billion years ago, to the young Earth, in ten scenes"),
-                     ("/universe/stories/", "Stories of the universe", "Eight animated stories: the planets, the stars, the nearest stars and galaxies, the size of the universe, exoplanets, the Fermi paradox, the trip to Proxima b")], "Before the Earth"))
+                     ("/universe/stories/", "Stories of the universe", "Nine animated stories: the planets, the stars, the nearest stars and galaxies, the size of the universe, exoplanets, the Fermi paradox, the trip to Proxima b, the far future")], "Before the Earth"))
     pages["earth"].insert(0, ("/earth/", "The ancient Earth", desc))
     out.append(("/earth/", page("/earth/", ttl("The ancient Earth", ": periods and stories"), desc, body, [crumb], og_image("earth", "earth-history"), "A globe of the ancient Earth", (), "website")))
 
@@ -1120,7 +1206,7 @@ def main():
           f"{SITE}/universe/#3 opens the third scene."]
     L += [f"- [Scene {i + 1}: {t}]({SITE}{p}): {d}" for i, (p, t, d) in enumerate(scenes)]
     L += [f"- [{t}]({SITE}{p}): a story through the film's turning points. {d}" for p, t, d in films]
-    L += [f"- [Stories of the universe]({SITE}/universe/stories/): eight animated stories about our place among the planets, the stars and the galaxies, why we have heard from no one, and how long the trip to the nearest exoplanet would take; each number with its source"]
+    L += [f"- [Stories of the universe]({SITE}/universe/stories/): nine animated stories about our place among the planets, the stars and the galaxies, why we have heard from no one, how long the trip to the nearest exoplanet would take, and how it all ends; each number with its source"]
     L += [f"- [{t}]({SITE}{p}): {d}" for p, t, d in ustories]
     L += [""]
     L += ["## About", "", f"- [About {NAME}]({SITE}/about/): made by {AUTHOR} ({EMAIL}), inspired by Bharat Rajya (bharatrajya.com); what the atlas shows and every credit", "",

@@ -81,3 +81,30 @@ table.tl th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em;
 .callout p:last-child { margin: 0; }
 ol.credits { margin: 0 0 8px; padding-left: 22px; }
 ol.credits li { padding: 4px 0; font-size: 15px; }
+
+/* the teachers' pages (/teach/): activities, the answer key, embed codes; printed, a lesson sheet drops the site's frame */
+ol.acts { padding-left: 22px; }
+ol.acts > li { margin: 0 0 14px; padding-left: 4px; }
+ol.plain { list-style: none; padding: 0; margin: 8px 0 0; }
+ol.plain li { padding: 4px 0; }
+.key { margin-top: 32px; padding: 4px 18px 6px; border-radius: 10px; background: var(--chip); }
+.key h2 { margin-top: 16px; font-size: 18px; }
+textarea.embed { width: 100%; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--chip); color: var(--ink); font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; resize: vertical; }
+.embedder form { display: flex; flex-wrap: wrap; gap: 10px 20px; margin: 0 0 12px; font-size: 15px; }
+.embedder label { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.embedder label[hidden] { display: none; }
+.embedder select, .embedder input { min-height: 40px; padding: 6px 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--bg); color: var(--ink); font: inherit; }
+.embedder input[type=number] { width: 7.5em; }
+button.btn { border: 0; cursor: pointer; font: 600 15px/1.2 var(--sans); }
+@media print {
+  :root { --bg: #fff; --ink: #000; --ink-2: #111; --ink-3: #444; --rule: #bbb; --chip: #f2f2f2; }
+  .top, .foot, .crumbs, .noprint, .cta, #report-btn, [class*="report"] { display: none !important; }
+  .page { max-width: none; padding: 0; }
+  body { font-size: 12pt; }
+  h1 { font-size: 26pt; }
+  h2 { margin-top: 18pt; font-size: 15pt; }
+  section, figure, table, li { break-inside: avoid; }
+  .key { break-before: page; background: none; border: 1px solid #bbb; }
+  figure img { max-height: 9cm; }
+  a { color: #000; text-decoration: none; }
+}

@@ -121,8 +121,8 @@ s, k = re.subn(r'<script src="one/theme\.js\?v=[0-9a-f]+"></script>', lambda m: 
 if k != 1: sys.exit("index.html: expected one/theme.js once")
 h = os.path.join(P, "_headers"); hd = open(h).read()
 sha = "'sha256-" + base64.b64encode(hashlib.sha256(js.encode()).digest()).decode() + "'"
-hd, k = re.subn(r"script-src 'self'", f"script-src 'self' {sha}", hd)
-if k != 1: sys.exit("_headers: expected one script-src")
+hd, k = re.subn(r"script-src 'self'", f"script-src 'self' {sha}", hd)  # the site's policy and the copy for /embed/*
+if k != 2: sys.exit("_headers: expected two script-src (/* and /embed/*)")
 open(h, "w").write(hd)
 open(p, "w").write(s)
 PY
