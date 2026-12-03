@@ -24,19 +24,31 @@
     "at": 0.3,
     "name": "Sky",
     "sure": "likely",
-    "text": "Rocks from space struck far more often than today. The colour of the sky is the artist's choice."
+    "text": "Rocks from space struck far more often than today. The colour of the sky is the artist's choice.",
+    "image": "scenes/hadean/sky.jpg",
+    "alt": "Fireballs streak through brown cloud over a lava plain, and a plume rises from a distant impact, in an artist's impression.",
+    "credit": "Artist's impression made with ChatGPT, after the NASA picture",
+    "page": "/scenes/hadean/PROMPTS.md"
    },
    {
     "at": 0.55,
     "name": "Sea",
     "sure": "likely",
-    "text": "Tiny crystals point to seas by this time. How much dry land stood above them is unknown."
+    "text": "Tiny crystals point to seas by this time. How much dry land stood above them is unknown.",
+    "image": "scenes/hadean/sea.jpg",
+    "alt": "Lava runs into a dark, rough sea from a shore of black rock, raising steam, with a volcanic island beyond, in an artist's impression.",
+    "credit": "Artist's impression made with ChatGPT, after the NASA picture",
+    "page": "/scenes/hadean/PROMPTS.md"
    },
    {
     "at": 0.78,
     "name": "Moon",
     "sure": "estimate",
-    "text": "The Moon was closer, and looked about twice as wide as it does now. The dashed ring is its size today."
+    "text": "The Moon was closer, and looked about twice as wide as it does now. The dashed ring is its size today.",
+    "image": "scenes/hadean/moon.jpg",
+    "alt": "Dusk over the same sea and shore, with clear dark sky opening in the upper left, in an artist's impression.",
+    "credit": "Artist's impression made with ChatGPT, after the NASA picture",
+    "page": "/scenes/hadean/PROMPTS.md"
    }
   ],
   "moon": {

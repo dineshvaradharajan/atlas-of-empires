@@ -497,7 +497,7 @@ function imClose() { const chapter = IM.list[IM.i]?.storyChapter; scShow(null); 
 // ---------------------------------------------------------------- a scene: one time seen from the ground, with captions that say how sure we are
 // A video when the scene has one, else its still picture on a clock of its own; either way the captions follow one number, t (0 to 1).
 // The Moon is drawn here and not by whoever made the picture, so that there is one Moon, of the right size, lit from the side of the Sun.
-const SC = { s: null, t: 0, on: false, beat: -1, at: 0, raf: 0 };
+const SC = { s: null, t: 0, on: false, beat: -1, at: 0, raf: 0, parts: [] };
 const SURE = { well: "Well supported", likely: "Likely", estimate: "Estimate" };
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 function scEnter() { // the globe opens onto the ground
@@ -513,7 +513,10 @@ function scShow(s) {
   const v = $("#scVideo"); cancelAnimationFrame(SC.raf); v.pause(); SC.s = s || null; SC.on = false; $("#scene").hidden = $("#scSure").hidden = !s; $("#immerse").classList.toggle("sc", !!s);
   if (!s) { if (v.src) { v.removeAttribute("src"); v.load(); } return; }
   SC.t = 0; SC.beat = -1; scWhy(false);
-  const im = $("#scStill"); im.src = s.still; im.alt = s.alt || ""; im.hidden = false; v.hidden = true; v.muted = true; $("#scSound").hidden = true; $("#scSound").setAttribute("aria-pressed", "false");
+  const im = $("#scStill"); im.src = s.still; im.alt = s.alt || ""; im.hidden = false; v.hidden = true;
+  // a part may have a picture of its own, stacked over the still: the pictures cross-fade as the parts change (not over a video)
+  $("#scView").querySelectorAll(".scPart").forEach((e) => e.remove());
+  SC.parts = s.beats.map((b) => { if (!b.image) return null; const el = document.createElement("img"); el.className = "scPart"; el.alt = ""; el.decoding = "async"; el.src = b.image; $("#scMoon").before(el); return el; }); v.muted = true; $("#scSound").hidden = true; $("#scSound").setAttribute("aria-pressed", "false");
   $("#scBeats").innerHTML = s.beats.map((b, i) => `<button type="button" data-b="${i}" style="flex:${(s.beats[i + 1]?.at ?? 1) - b.at}"><i></i>${esc(b.name)}</button>`).join("");
   $("#scWhy").innerHTML = s.know.map((p) => `<p>${esc(p)}</p>`).join("") + `<h3>Sources</h3><ul>${s.sources.map((x) => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a></li>`).join("")}</ul>`;
   const m = s.moon;
@@ -544,7 +547,10 @@ function scDraw() {
   $("#scView").style.setProperty("--z", scFilm() || calm() ? 1 : 1 + SC.t * .07);
   const moon = !!s.moon && SC.t >= s.moon.at - 1e-6; $("#scMoon").classList.toggle("on", moon); $("#scMoons").hidden = !moon;
   [...$("#scBeats").children].forEach((el, i) => { const a = s.beats[i].at, z = s.beats[i + 1]?.at ?? 1; el.firstChild.style.setProperty("--p", clamp((SC.t - a) / (z - a), 0, 1)); });
-  if (b === SC.beat) return; SC.beat = b; const x = s.beats[b];
+  if (b === SC.beat) return; SC.beat = b; const x = s.beats[b], film = !!scFilm();
+  (SC.parts || []).forEach((el, i) => el && el.classList.toggle("on", i === b && !film)); $("#scStill").alt = (!film && x.image && x.alt) || s.alt || "";
+  const own = x.image && !film ? x : s, cr = $("#imCred"); // the credit is the picture's on screen
+  cr.textContent = [own.credit, own.license, /commons\.wikimedia\.org/.test(own.page || "") ? "Wikimedia Commons" : own.page ? "Source" : ""].filter(Boolean).join(" · "); cr.href = own.page || own.image || s.page;
   $("#imCap").textContent = x.text; $("#scSure").textContent = SURE[x.sure]; $("#scSure").className = x.sure;
   [...$("#scBeats").children].forEach((el, i) => i === b ? el.setAttribute("aria-current", "step") : el.removeAttribute("aria-current"));
 }

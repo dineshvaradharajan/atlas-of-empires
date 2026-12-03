@@ -134,6 +134,7 @@ def main():
         for f in (s["still"], s.get("video")):
             if f and not os.path.exists(os.path.join(ROOT, "public", f)): sys.exit("scenes.json, %s: no file public/%s" % (s["id"], f))
         for b in s["beats"]:
+            if b.get("image") and not os.path.exists(os.path.join(ROOT, "public", b["image"])): sys.exit("scenes.json, %s: no file public/%s" % (s["id"], b["image"]))
             if b["sure"] not in ("well", "likely", "estimate"): sys.exit("scenes.json, %s: a caption's \"sure\" is well, likely or estimate" % s["id"])
     maps = json.load(open(os.path.join(ROOT, "public", "data", "paleo", "index.json")))
     out = {"units": units, "events": events, "origins": origins, "curves": (load("curves.json") or {}).get("curves", []),
