@@ -258,7 +258,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   #immerse:not(.sc) .imdetails { max-height: 24dvh; }
 }
 /* a scene in the same place: the picture or video, the Moon drawn over it, and its parts along the bottom */
-#scene { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); width: min(100% - 160px, (100vh - 240px) * 16 / 9); aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; background: #000; box-shadow: 0 20px 60px rgba(0, 0, 0, .5); }
+#scene { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); width: min(100% - 160px, (100vh - 240px) * 16 / 9); aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; overflow: clip; background: #000; box-shadow: 0 20px 60px rgba(0, 0, 0, .5); }
 #scene[hidden], #scene [hidden], #scSure[hidden] { display: none; }
 #scView { position: absolute; inset: 0; transform: scale(var(--z, 1)); transform-origin: 60% 60%; }
 #scView img, #scView video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
