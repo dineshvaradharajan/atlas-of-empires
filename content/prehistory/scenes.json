@@ -1,0 +1,83 @@
+[
+ {
+  "id": "hadean",
+  "unit": "hadean",
+  "from": 4404,
+  "to": 4200,
+  "title": "On the young Earth",
+  "when": "about 4.3 billion years ago",
+  "still": "scenes/hadean.jpg",
+  "video": null,
+  "seconds": 24,
+  "alt": "Dark broken rock in front of a wide lake of glowing lava, under heavy brown cloud, in an artist's impression.",
+  "credit": "NASA Goddard Space Flight Center Conceptual Image Lab (cropped)",
+  "license": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:BENNU%E2%80%99S_JOURNEY_-_Early_Earth.jpg",
+  "beats": [
+   {
+    "at": 0,
+    "name": "Ground",
+    "sure": "well",
+    "text": "By now the Earth had a solid crust, and molten rock still broke through it."
+   },
+   {
+    "at": 0.3,
+    "name": "Sky",
+    "sure": "likely",
+    "text": "Rocks from space struck far more often than today. The colour of the sky is the artist's choice."
+   },
+   {
+    "at": 0.55,
+    "name": "Sea",
+    "sure": "likely",
+    "text": "Tiny crystals point to seas by this time. How much dry land stood above them is unknown."
+   },
+   {
+    "at": 0.78,
+    "name": "Moon",
+    "sure": "estimate",
+    "text": "The Moon was closer, and looked about twice as wide as it does now. The dashed ring is its size today."
+   }
+  ],
+  "moon": {
+   "at": 0.78,
+   "x": 0.2,
+   "y": 0.24,
+   "wide": 2,
+   "field": 40,
+   "elongation": 55
+  },
+  "know": [
+   "No rock survives from this time. Zircon crystals from Western Australia do: the oldest is 4,404 million years old. Their chemistry points to a solid crust and to rock that had touched liquid water. Some researchers are cautious about reading so much from such small grains, and one model of 2026 lets part of the molten rock last longer.",
+   "The Moon's size is this atlas's estimate. Models of the tides have the Moon spend only about 3% of its life within 30 Earth radii, half of today's distance. That puts it near half of today's distance 4.3 billion years ago, so it looked about twice as wide. It had few of the dark plains it has now: most of that lava erupted between 3.9 and 3.1 billion years ago.",
+   "How warm it was, the colour of the sky, and this landscape are not known."
+  ],
+  "sources": [
+   {
+    "title": "Wilde et al. 2001, Nature: evidence from detrital zircons for crust and oceans 4.4 billion years ago",
+    "url": "https://www.nature.com/articles/35051550"
+   },
+   {
+    "title": "American Mineralogist 109 (2024): evidence for oceans before 4,300 million years ago, from Hadean zircon",
+    "url": "https://pubs.geoscienceworld.org/msa/ammin/article/109/10/1670/637118/Evidence-for-oceans-pre-4300-Ma-confirmed-by"
+   },
+   {
+    "title": "Marchi et al. 2014, Nature: widespread mixing and burial of Earth's Hadean crust by asteroid impacts",
+    "url": "https://www.nature.com/articles/nature13539"
+   },
+   {
+    "title": "van Dijk et al. 2026, Planetary Science Journal: habitable conditions on the Hadean Earth, tides and greenhouse forcing",
+    "url": "https://arxiv.org/abs/2511.00952"
+   },
+   {
+    "title": "Farhat et al. 2022: the resonant tidal evolution of the Earth-Moon distance",
+    "url": "https://arxiv.org/abs/2207.00438"
+   },
+   {
+    "title": "Wang et al. 2025, Science Advances: the source and thermal driver of young lunar volcanism (when the dark plains erupted)",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12372884/"
+   }
+  ],
+  "galleryHidden": true
+ }
+]

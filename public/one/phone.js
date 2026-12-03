@@ -39,8 +39,8 @@ window.PHONE = (() => {
       const tb = q("#pTurn"); tb.hidden = near < 0;
       if (near >= 0) { const m = MILES[near]; tb.innerHTML = `<span>Turning point, ${esc(ageParts(m.ma).join(" "))}</span><b>${esc(m.title)}</b><p>${esc((m.item.text || "").split(". ").slice(0, 2).join(". ").replace(/\.?$/, "."))}</p>`; }
       const gallery = near >= 0 ? MILES[near].item?.gallery : null; picWhen = gallery ? MILES[near].title : "";
-      const at = u.id + (gallery?.story || ""); if (at !== unitShown) { unitShown = at; pics = picsFor(u, gallery); const po = q("#pPic"); po.hidden = !pics.length;
-        if (pics.length) { const im = q("#pPicImg"); im.dataset.fb = pics[0].image; im.src = sized(pics[0], 500); q("#pPicN").textContent = `1 of ${pics.length}`; }
+      const at = u.id + (gallery?.story || "") + (sceneAt(u)?.id || ""); if (at !== unitShown) { unitShown = at; pics = picsFor(u, gallery); const po = q("#pPic"); po.hidden = !pics.length;
+        if (pics.length) { const im = q("#pPicImg"); im.dataset.fb = pics[0].image; im.src = sized(pics[0], 500); q("#pPicN").textContent = picCount(pics, `1 of ${pics.length}`); }
         q("#pText").textContent = [u.world, u.life].filter(Boolean).join(" "); }
       q("#pTrust").textContent = S.ma > MAPPED ? "Artist's impression: no map of the Earth this old is drawn here." : S.ma > 300 ? "Rough map: reconstructions of this time differ by 600 to 1,600 km." : "Reconstructed map: PALEOMAP, Scotese and Wright 2018.";
     } else {

@@ -398,8 +398,8 @@ function renderCard() {
   $("#tagline").textContent = unit.tagline || "";
   // the period in full, as Earth history tells it: the world, life and climate (the card scrolls; the flat map keeps it short behind "Read more")
   $("#body").innerHTML = [["The world", unit.world], ["Life", unit.life], ["Climate", unit.climate]].filter(([, t]) => t).map(([h, t]) => `<h2>${h}</h2><p>${esc(t)}</p>`).join("");
-  const at = unit.id + (gallery?.story || ""); if (at !== picUnit) { picUnit = at; cardPics = picsFor(unit, gallery); const po = $("#picOpen"); po.hidden = !cardPics.length;
-    if (cardPics.length) { const im = $("#picImg"); im.dataset.fb = cardPics[0].image; im.src = sized(cardPics[0], 500); $("#picN").textContent = `${cardPics.length} pictures`; } }
+  const at = unit.id + (gallery?.story || "") + (sceneAt(unit)?.id || ""); if (at !== picUnit) { picUnit = at; cardPics = picsFor(unit, gallery); const po = $("#picOpen"); po.hidden = !cardPics.length;
+    if (cardPics.length) { const im = $("#picImg"); im.dataset.fb = cardPics[0].image; im.src = sized(cardPics[0], 500); $("#picN").textContent = picCount(cardPics, `${cardPics.length} pictures`); } }
   const hint = $("#hint"); hint.hidden = !near;
   if (near) { const y = Math.max(0, Math.round((S.ma - JOIN) * 1e6 / 1000) * 1000); hint.innerHTML = y ? `<b>History begins in ${num(y)} years.</b> Keep going and the first peoples and states appear on the globe.` : "<b>History begins here.</b>"; }
   $("#trust").textContent = S.ma > MAPPED ? "Artist's impression: no map of the Earth this old is drawn here." : (S.ma > 300 ? "Rough map: reconstructions of this time differ by 600 to 1,600 km." : "Reconstructed map: PALEOMAP, Scotese and Wright 2018.")
@@ -419,13 +419,16 @@ function picsFor(u, gallery) { // event-specific pictures, otherwise the period'
   let list = (D.images || []).filter((p) => p.unit === u.id && !p.storyOnly).sort((a, b) => (a.galleryOrder ?? 2) - (b.galleryOrder ?? 2) || (b.quality || 0) - (a.quality || 0));
   const keepProterozoicEvidence = u.id === "paleoproterozoic" || u.id === "mesoproterozoic" || u.id === "tonian" || u.id === "cryogenian";
   for (let p = byUnit[u.parent]; p && (list.length < 6 || keepProterozoicEvidence); p = byUnit[p.parent]) list = list.concat((D.images || []).filter((q) => q.unit === p.id && !q.storyOnly && (!keepProterozoicEvidence || imageKind(q)[0] === "evidence")));
-  return list;
+  const s = sceneAt(u); // a scene of this very time comes first
+  return s ? [{ scene: s, image: s.still, caption: s.title, credit: s.credit, license: s.license, page: s.page }, ...list] : list;
 }
+const sceneAt = (u) => (D.scenes || []).find((s) => s.unit === u.id && !s.galleryHidden && S.ma <= s.from && S.ma >= s.to);
+const picCount = (list, plain) => list[0]?.scene ? `A scene and ${list.length - 1} pictures` : plain;
 // Image type records describe the subject, so a museum model can be tagged as a reconstruction even though the image is a photograph.
 function imageKind(p) {
   const id = p.id || "", desc = `${p.caption || ""} ${p.note || ""}`.toLowerCase();
   if (p.type === "comparison") return ["world", "Illustrated comparison"];
-  if (id.startsWith("ai-") || /ai.generated/i.test(p.credit || "")) return ["world", "AI reconstruction"];
+  if (p.scene || id.startsWith("ai-") || /ai.generated/i.test(p.credit || "")) return ["world", "AI reconstruction"];
   if (p.type === "fossil") return ["evidence", /\b(cast|replica)\b/.test(desc) ? "Photograph of a fossil cast" : "Fossil photograph"];
   if (p.type === "rock") return ["evidence", "Geology photograph"];
   if (p.type === "landscape") return ["evidence", "Photograph of a place today"];
@@ -434,7 +437,7 @@ function imageKind(p) {
   return ["world", "Artist’s reconstruction"];
 }
 const IM = { all: [], list: [], i: 0, when: "", section: "world" };
-const imTitle = (p) => p.subject || p.storyChapter?.title || imageKind(p)[1];
+const imTitle = (p) => p.subject || p.scene?.title || p.storyChapter?.title || imageKind(p)[1];
 function imSection(section, anchor) {
   const list = IM.all.filter((p) => imageKind(p)[0] === section); if (!list.length) return;
   IM.section = section; IM.list = list;
@@ -444,28 +447,29 @@ function imSection(section, anchor) {
   let i = list.indexOf(anchor); if (i < 0 && anchor?.storyChapter) { i = list.findIndex((p) => p.storyChapter?.i >= anchor.storyChapter.i); if (i < 0) i = list.length - 1; } imShow(Math.max(0, i));
 }
 function imOpen(list, i, when) { if (!list.length) return; IM.all = list; IM.when = when || ""; setPlaying(false); IM.back = document.activeElement; $("#immerse").hidden = false;
-  const anchor = list[i || 0], section = list.some((p) => imageKind(p)[0] === "world") ? "world" : "evidence"; imSection(section, anchor); $("#imClose").focus(); }
+  const anchor = list[i || 0], section = list.some((p) => imageKind(p)[0] === "world") ? "world" : "evidence"; if (anchor.scene) scEnter(); imSection(section, anchor); $("#imClose").focus(); }
 function imStory() { // one continuous picture journey, starting at the chapter the reader opened
   if (!ST) return; const list = []; let start = 0;
   ST.story.chapters.forEach((c, i) => { if (i === ST.i) start = list.length; (c.pics || []).forEach((p) => list.push({ ...p, storyChapter: { i, title: c.title, date: c.dateLabel || "" } })); });
   imOpen(list, start, ST.story.title);
 }
 function imShow(i) { const n = IM.list.length; IM.i = (i + n) % n; const p = IM.list[IM.i], src = sized(p, innerWidth * Math.min(devicePixelRatio || 1, 2) > 1400 ? 1920 : 1280);
-  const im = $("#imImg"); im.dataset.fb = p.image;
+  scShow(p.scene);
+  const im = $("#imImg"); im.hidden = !!p.scene; im.dataset.fb = p.image;
   const stage = im.parentElement;
   $("#immerse").classList.toggle("full", !p.scene && (p.type === "comparison" || /size-comparison|poster/.test(p.id || ""))); imZoom(1); // a chart or poster fills the window
   stage.style.setProperty("--im-aspect", p.width && p.height ? p.width / p.height : 1.5);
   im.onload = () => { if (im.naturalHeight) stage.style.setProperty("--im-aspect", im.naturalWidth / im.naturalHeight); };
-  im.src = src;
-  im.alt = imTitle(p);
-  const title = $("#imTitle"), full = $("#imFull"); title.hidden = full.hidden = false;
+  if (!p.scene) im.src = src;
+  im.alt = imTitle(p); $("#imBg").style.backgroundImage = p.scene ? `url("${sized(p, 500)}")` : "";
+  const title = $("#imTitle"), full = $("#imFull"); title.hidden = full.hidden = !!p.scene;
   title.textContent = imTitle(p); full.href = sized(p, p.width || 1920);
-  const size = p.size, badge = $("#imSize"); badge.hidden = !size;
+  const size = p.size, badge = $("#imSize"); badge.hidden = !size || !!p.scene;
   const measures = size ? ["height", "length", "width", "weight"].filter((key) => size[key]).map((key) => `${key[0].toUpperCase() + key.slice(1)}: ${esc(size[key])}`).join(" · ") : "";
   badge.innerHTML = size ? `<strong>${esc(size.name)}</strong><span>${measures}</span><small>${esc(size.note || "Estimated; varies by individual")}</small>` : "";
   const chapter = p.storyChapter, context = chapter ? chapter.title : p.imageDateLabel ? byUnit[p.unit]?.name : IM.when;
   $("#imWhen").textContent = [context, p.imageDateLabel || chapter?.date, imageKind(p)[1], `${IM.i + 1} of ${n}`].filter(Boolean).join(" · ");
-  $("#imCap").textContent = p.caption || "";
+  if (!p.scene) $("#imCap").textContent = p.caption || "";
   const a = $("#imCred"); a.textContent = [p.credit, p.license, /commons\.wikimedia\.org/.test(p.page || "") ? "Wikimedia Commons" : "Source"].filter(Boolean).join(" · "); a.href = p.page || p.image;
   document.querySelectorAll("#imThumbs button").forEach((b) => { if (+b.dataset.k === IM.i) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); });
   $("#imThumbs [aria-current]")?.scrollIntoView({ inline: "center", block: "nearest" });
@@ -488,7 +492,63 @@ function imZoomWire() {
   st.addEventListener("pointerup", up); st.addEventListener("pointercancel", () => { IZ.drag = null; });
   st.addEventListener("wheel", (e) => { if (!full()) return; e.preventDefault(); imZoom(clamp(IZ.z * Math.exp(-clamp(e.deltaY, -120, 120) * .002), 1, 6), e.clientX, e.clientY); }, { passive: false });
 }
-function imClose() { const chapter = IM.list[IM.i]?.storyChapter; $("#immerse").hidden = true; if (chapter && ST && chapter.i !== ST.i) storyGo(chapter.i); if (IM.back?.isConnected && IM.back !== document.body) IM.back.focus(); else document.activeElement?.blur(); } // Safari does not focus a clicked button
+function imClose() { const chapter = IM.list[IM.i]?.storyChapter; scShow(null); $("#immerse").hidden = true; if (chapter && ST && chapter.i !== ST.i) storyGo(chapter.i); if (IM.back?.isConnected && IM.back !== document.body) IM.back.focus(); else document.activeElement?.blur(); } // Safari does not focus a clicked button
+
+// ---------------------------------------------------------------- a scene: one time seen from the ground, with captions that say how sure we are
+// A video when the scene has one, else its still picture on a clock of its own; either way the captions follow one number, t (0 to 1).
+// The Moon is drawn here and not by whoever made the picture, so that there is one Moon, of the right size, lit from the side of the Sun.
+const SC = { s: null, t: 0, on: false, beat: -1, at: 0, raf: 0 };
+const SURE = { well: "Well supported", likely: "Likely", estimate: "Estimate" };
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function scEnter() { // the globe opens onto the ground
+  const r = $("#grab").getBoundingClientRect(), el = $("#immerse"); if (calm() || !r.width || !el.animate) return;
+  const c = `${r.left + r.width / 2}px ${r.top + r.height / 2}px`;
+  el.animate([{ clipPath: `circle(${r.width / 2}px at ${c})`, opacity: 0 }, { clipPath: `circle(${r.width / 2}px at ${c})`, opacity: 1, offset: .35 }, { clipPath: `circle(${Math.hypot(innerWidth, innerHeight)}px at ${c})`, opacity: 1 }], { duration: 1100, easing: "ease-in" });
+}
+// A crescent, lit from the right: the angle from the Sun sets how much of it is lit
+function moonPath(r, elong) { const x = r * Math.abs(Math.cos(elong * Math.PI / 180)); return `M0 ${-r}A${r} ${r} 0 0 1 0 ${r}A${x} ${r} 0 0 ${elong < 90 ? 0 : 1} 0 ${-r}Z`; }
+const CRATERS = [[-3, -4, 1.6], [3, -5, 1.1], [5, 1, 1.8], [-5, 2, 1.3], [0, 4.5, 1.5], [1, -1, 1], [-1, 7, .8], [6, -3, .7], [4, 5.5, .9], [-7, -1, .7]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join("");
+const moonDisc = (r, seas) => `<svg viewBox="-10 -10 20 20" width="${r * 2}" height="${r * 2}" aria-hidden="true"><circle r="10" fill="#cfccc4"/><g fill="#b4b1a9">${CRATERS}</g>${seas ? '<g fill="#85837d"><ellipse cx="-3" cy="-3.5" rx="3.6" ry="2.8"/><ellipse cx="3" cy="-3" rx="2.1" ry="1.8"/><ellipse cx="5" cy="0" rx="2" ry="1.6"/><ellipse cx="-5" cy="2" rx="2.4" ry="3"/></g>' : ""}</svg>`;
+function scShow(s) {
+  const v = $("#scVideo"); cancelAnimationFrame(SC.raf); v.pause(); SC.s = s || null; SC.on = false; $("#scene").hidden = $("#scSure").hidden = !s; $("#immerse").classList.toggle("sc", !!s);
+  if (!s) { if (v.src) { v.removeAttribute("src"); v.load(); } return; }
+  SC.t = 0; SC.beat = -1; scWhy(false);
+  const im = $("#scStill"); im.src = s.still; im.alt = s.alt || ""; im.hidden = false; v.hidden = true; v.muted = true; $("#scSound").hidden = true; $("#scSound").setAttribute("aria-pressed", "false");
+  $("#scBeats").innerHTML = s.beats.map((b, i) => `<button type="button" data-b="${i}" style="flex:${(s.beats[i + 1]?.at ?? 1) - b.at}"><i></i>${esc(b.name)}</button>`).join("");
+  $("#scWhy").innerHTML = s.know.map((p) => `<p>${esc(p)}</p>`).join("") + `<h3>Sources</h3><ul>${s.sources.map((x) => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a></li>`).join("")}</ul>`;
+  const m = s.moon;
+  if (m) { // width on the picture: the Moon is .518 degrees across today, and the view is m.field degrees wide
+    const d = .518 * m.wide / m.field * 100;
+    $("#scMoon").style.cssText = `left:${m.x * 100}%;top:${m.y * 100}%;width:${d}%`;
+    $("#scMoon").innerHTML = `<svg viewBox="-10.5 -10.5 21 21"><clipPath id="scLit"><path d="${moonPath(10, m.elongation)}"/></clipPath><circle r="10" fill="#3f3d36" opacity=".55"/><g clip-path="url(#scLit)"><circle r="10" fill="#d9d6cc"/><g fill="#b9b6ac">${CRATERS}</g></g><circle r="${10 / m.wide}" class="now"/></svg>`;
+    $("#scMoons").innerHTML = `<b>The Moon's size, enlarged</b><div><figure>${moonDisc(15 * m.wide)}<figcaption>Then</figcaption></figure><figure>${moonDisc(15, true)}<figcaption>Now</figcaption></figure></div>`;
+  }
+  if (s.video && !calm()) { v.src = s.video; v.hidden = false; $("#scSound").hidden = false; v.onerror = () => { v.hidden = true; $("#scSound").hidden = true; }; } // no video: the still carries the scene
+  scPlay(!calm()); scDraw();
+}
+const scFilm = () => { const v = $("#scVideo"); return !v.hidden && v.duration > 0 ? v : null; };
+function scPlay(on) {
+  const v = $("#scVideo"); if (on && SC.t >= 1) scSeek(0);
+  SC.on = on; SC.at = performance.now(); if (!v.hidden) on ? v.play().catch(() => {}) : v.pause();
+  $("#scPlayIcon").setAttribute("d", on ? "M7 5h4v14H7zM13 5h4v14h-4z" : "M8 5v14l11-7z"); $("#scPlay").setAttribute("aria-label", on ? "Pause" : SC.t >= 1 ? "Play again" : "Play");
+  cancelAnimationFrame(SC.raf); if (on) SC.raf = requestAnimationFrame(scTick);
+}
+function scTick(now) {
+  if (!SC.on || !SC.s) return; const v = scFilm();
+  if (v) SC.t = v.ended ? 1 : v.currentTime / v.duration; else SC.t = Math.min(1, SC.t + (now - SC.at) / 1000 / SC.s.seconds);
+  SC.at = now; scDraw(); if (SC.t >= 1) return scPlay(false); SC.raf = requestAnimationFrame(scTick);
+}
+function scSeek(t) { SC.t = t; const v = scFilm(); if (v) v.currentTime = t * v.duration; scDraw(); }
+function scDraw() {
+  const s = SC.s; if (!s) return; const b = s.beats.reduce((k, x, i) => SC.t >= x.at - 1e-6 ? i : k, 0);
+  $("#scView").style.setProperty("--z", scFilm() || calm() ? 1 : 1 + SC.t * .07);
+  const moon = !!s.moon && SC.t >= s.moon.at - 1e-6; $("#scMoon").classList.toggle("on", moon); $("#scMoons").hidden = !moon;
+  [...$("#scBeats").children].forEach((el, i) => { const a = s.beats[i].at, z = s.beats[i + 1]?.at ?? 1; el.firstChild.style.setProperty("--p", clamp((SC.t - a) / (z - a), 0, 1)); });
+  if (b === SC.beat) return; SC.beat = b; const x = s.beats[b];
+  $("#imCap").textContent = x.text; $("#scSure").textContent = SURE[x.sure]; $("#scSure").className = x.sure;
+  [...$("#scBeats").children].forEach((el, i) => i === b ? el.setAttribute("aria-current", "step") : el.removeAttribute("aria-current"));
+}
+function scWhy(on) { $("#scWhy").hidden = !on; $("#scene").classList.toggle("why", on); $("#scKnow").textContent = on ? "Back to the scene" : "How do we know?"; $("#scKnow").setAttribute("aria-expanded", on); if (on) { scPlay(false); $("#scWhy").scrollTop = 0; } }
 
 // ---------------------------------------------------------------- moments: a thread of the Earth's history told in chapters on the globe
 const SHARE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';
@@ -1022,7 +1082,7 @@ function wire() {
   $("#mlist").addEventListener("click", (e) => { const c = e.target.closest("[data-s]"); if (c) storyStart(c.dataset.s); });
   $("#story").addEventListener("click", (e) => { const a = e.target.closest("[data-act]"); if (!a) return; if (a.dataset.act === "share") return earthShare(a); if (a.dataset.act === "more") { const open = $("#story").classList.toggle("open"); a.textContent = open ? "Show less" : "Read the full chapter"; return; } if (a.dataset.act === "list") { storyEnd(); listOpen(true); } else if (a.dataset.act === "end" || (a.dataset.act === "next" && ST.i >= ST.story.chapters.length - 1)) { storyEnd(); listOpen(true); } else storyGo(ST.i + (a.dataset.act === "next" ? 1 : -1)); });
   addEventListener("error", (e) => { const t = e.target; if (t.tagName === "IMG" && t.dataset.fb && t.src !== t.dataset.fb) t.src = t.dataset.fb; }, true);
-  addEventListener("keydown", (e) => { if (!$("#immerse").hidden) { if (e.key === "Escape") imClose(); else if (e.key === "ArrowLeft") imShow(IM.i - 1); else if (e.key === "ArrowRight") imShow(IM.i + 1); e.stopPropagation(); return; }
+  addEventListener("keydown", (e) => { if (!$("#immerse").hidden) { if (e.key === "Escape") { if (SC.s && !$("#scWhy").hidden) { scWhy(false); $("#scKnow").focus(); } else imClose(); } else if (e.key === " " && SC.s && !e.target.closest?.("button, a")) { e.preventDefault(); scPlay(!SC.on); } else if (e.key === "ArrowLeft") imShow(IM.i - 1); else if (e.key === "ArrowRight") imShow(IM.i + 1); e.stopPropagation(); return; }
     if (e.key === "Escape") { if ($("#app").dataset.list) listOpen(false); else if (ST) storyEnd(); } });
   $("#viewSeg").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) setFlat(b.dataset.v === "map"); });
   // A section of World history. Already in history, its tab is pressed at once and this page follows in the same moment (it used to
@@ -1044,8 +1104,12 @@ function wire() {
   $("#sdock").addEventListener("click", (e) => { const b = e.target.closest("[data-c]"); if (b) { setPlaying(false); storyGo(+b.dataset.c); } });
   $("#picOpen").addEventListener("click", () => { const u = unitAt(S.ma); imOpen(cardPics, 0, nearMile >= 0 && MILES[nearMile]?.item?.gallery ? MILES[nearMile].title : `${u.name}, ${ageParts(S.ma).join(" ")}`); });
   $("#story").addEventListener("click", (e) => { if (e.target.closest(".story-photo") && ST) imStory(); });
+  $("#scene").addEventListener("click", (e) => { const b = e.target.closest("[data-b]");
+    if (b) { scPlay(false); scSeek(SC.s.beats[+b.dataset.b].at); } // its caption stays up: there is time to read it
+    else if (e.target.closest("#scPlay")) { scWhy(false); scPlay(!SC.on); } else if (e.target.closest("#scKnow")) scWhy($("#scWhy").hidden);
+    else if (e.target.closest("#scSound")) { const v = $("#scVideo"); v.muted = !v.muted; $("#scSound").setAttribute("aria-pressed", !v.muted); } });
   imZoomWire();
-  $("#immerse").addEventListener("click", (e) => { const section = e.target.closest("[data-section]"), b = e.target.closest("[data-k]"); if (section) imSection(section.dataset.section, IM.list[IM.i]); else if (b) imShow(+b.dataset.k); else if (e.target.closest("#imPrev")) imShow(IM.i - 1); else if (e.target.closest("#imNext")) imShow(IM.i + 1); else if (e.target.closest("#imClose") || e.target.id === "immerse") imClose(); });
+  $("#immerse").addEventListener("click", (e) => { const section = e.target.closest("[data-section]"), b = e.target.closest("[data-k]"); if (section) imSection(section.dataset.section, IM.list[IM.i]); else if (b) imShow(+b.dataset.k); else if (e.target.closest("#imPrev")) imShow(IM.i - 1); else if (e.target.closest("#imNext")) imShow(IM.i + 1); else if (e.target.closest("#imClose") || e.target.id === "immerse" || e.target.classList.contains("imbg")) imClose(); });
   $("#searchBtn").addEventListener("click", () => { if (ST) storyEnd(); enterHistory(S.lastYear ?? Y0); setTimeout(() => { try { histWin().document.querySelector("#search").focus(); } catch (e) {} }, 400); });
   $("#stripEarth").addEventListener("click", () => { if (ST) return storyEnd(); enterDeep(S.lastMa > JOIN ? S.lastMa : .02); });
   $("#stripHistBtn").addEventListener("click", () => { if (ST) { storyEnd(); return enterHistory(S.lastYear ?? Y0); } histExplore(); });
