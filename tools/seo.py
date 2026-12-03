@@ -253,7 +253,7 @@ _RECON_SRC = {}
 
 def universe_lists(P):
     """The universe film's ten scenes (SCENES in public/universe/universe.js), its stories (public/universe/stories.json, which name the
-    film's turning points) and the six stories of /universe/stories/ (stories.js): (link, title, line) each, for llms.txt. Read from the
+    film's turning points) and the eight stories of /universe/stories/ (stories.js): (link, title, line) each, for llms.txt. Read from the
     scripts, so the lists follow them; a script whose shape changed stops the build here rather than listing nothing."""
     U = os.path.join(P, "universe")
     js = open(os.path.join(U, "universe.js"), encoding="utf-8").read()
@@ -263,7 +263,7 @@ def universe_lists(P):
     sj = open(os.path.join(U, "stories", "stories.js"), encoding="utf-8").read()
     unq = lambda t: t.replace("\\'", "'")
     stories = [(f"/universe/stories/#{i}/1", unq(t), unq(b)) for i, t, b in re.findall(r"id: '([\w-]+)', title: '((?:[^'\\]|\\.)*)'.*?\n\s*blurb: '((?:[^'\\]|\\.)*)'", sj)]
-    if len(scenes) != 10 or not films or len(stories) < 6:
+    if len(scenes) != 10 or not films or len(stories) < 8:
         sys.exit(f"seo: universe lists not read ({len(scenes)} scenes, {len(films)} film stories, {len(stories)} stories): has the shape of universe.js or stories.js changed?")
     return scenes, films, stories
 
@@ -925,7 +925,7 @@ def main():
              '<p><b>Before people.</b> The same timeline runs back past 10,000 BCE to <a href="/earth/">the ancient Earth</a>: a globe of its '
              'continents in every geological period from its formation 4.57 billion years ago, with stories of life and '
              '<a href="/earth-life-sizes/">galleries of animals by size</a>. Before that, <a href="/universe/">a film of the universe</a> '
-             'runs from the Big Bang to the young Earth, beside <a href="/universe/stories/">six stories</a> about the planets, the stars and the galaxies.</p>'
+             'runs from the Big Bang to the young Earth, beside <a href="/universe/stories/">eight stories</a> about the planets, the stars, the galaxies and the search for life beyond the Earth.</p>'
              '<p>All historical borders are scholarly approximations. Areas with no recorded state are grey; peoples and polities missing from '
              'the border data appear as an approximate hatched layer.</p></section>')
     body += '<section><h2>Credits</h2>'
@@ -1031,7 +1031,7 @@ def main():
             + links([(f"/earth/{u['id']}/", u["name"], between(u["from"], u["to"])) for u in eunits], "Periods")
             + links(galleries, "Animals by size")
             + links([("/universe/", "The universe before the Earth", "A film from the Big Bang, 13.8 billion years ago, to the young Earth, in ten scenes"),
-                     ("/universe/stories/", "Stories of the universe", "Six animated stories: the planets, the stars, the nearest stars and galaxies, the size of the universe, exoplanets")], "Before the Earth"))
+                     ("/universe/stories/", "Stories of the universe", "Eight animated stories: the planets, the stars, the nearest stars and galaxies, the size of the universe, exoplanets, the Fermi paradox, the trip to Proxima b")], "Before the Earth"))
     pages["earth"].insert(0, ("/earth/", "The ancient Earth", desc))
     out.append(("/earth/", page("/earth/", ttl("The ancient Earth", ": periods and stories"), desc, body, [crumb], og_image("earth", "earth-history"), "A globe of the ancient Earth", (), "website")))
 
@@ -1120,7 +1120,7 @@ def main():
           f"{SITE}/universe/#3 opens the third scene."]
     L += [f"- [Scene {i + 1}: {t}]({SITE}{p}): {d}" for i, (p, t, d) in enumerate(scenes)]
     L += [f"- [{t}]({SITE}{p}): a story through the film's turning points. {d}" for p, t, d in films]
-    L += [f"- [Stories of the universe]({SITE}/universe/stories/): six animated stories about our place among the planets, the stars and the galaxies, each number with its source"]
+    L += [f"- [Stories of the universe]({SITE}/universe/stories/): eight animated stories about our place among the planets, the stars and the galaxies, why we have heard from no one, and how long the trip to the nearest exoplanet would take; each number with its source"]
     L += [f"- [{t}]({SITE}{p}): {d}" for p, t, d in ustories]
     L += [""]
     L += ["## About", "", f"- [About {NAME}]({SITE}/about/): made by {AUTHOR} ({EMAIL}), inspired by Bharat Rajya (bharatrajya.com); what the atlas shows and every credit", "",

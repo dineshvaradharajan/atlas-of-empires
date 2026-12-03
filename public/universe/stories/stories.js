@@ -1,4 +1,4 @@
-/* Stories of the universe (public/universe/stories/): six animated stories, each a few chapters long, drawn on one 2D canvas.
+/* Stories of the universe (public/universe/stories/): eight animated stories, each a few chapters long, drawn on one 2D canvas.
    A chapter is a text (with its facts and sources) and a draw(v, t) function: v is the free area beside the text card, t the seconds
    since the chapter began. Chapters cross-fade; a story plays through and stops on its last chapter. Address: #<story>/<chapter>.
    Sizes and distances are to scale wherever a chapter says so; colours, glows and surface patterns are an artist's impression. */
@@ -945,7 +945,243 @@ const S6 = {
         label(cx - R * .55, cy + R + 26, 'Day side', null, { size: 12, color: '#ffd27a' }); label(cx + R * .55, cy + R + 26, 'Possible iron rain', null, { size: 12, color: '#bcc8e0' }); } },
   ],
 };
-STORIES.push(S3, S4, S5, S6);
+// ---------------------------------------------------------------- stories 7 and 8: pictures and portraits
+// The pictures credited "artist's impression made with ChatGPT" were generated for these two stories (their prompts are in ../img/PROMPTS.md);
+// they illustrate, they are not evidence. The portraits come from Wikimedia Commons under the licence named in the chapter's source line.
+// About 1.3 MB in all, so each story's pictures load only when that story opens (openStory: s.pics)
+function pic(src) { const im = new Image(); im.onload = redraw; im.dataset.src = src; return im; }
+const PIC = { proxima: pic('../img/proxima-b.jpg'), voyager: pic('../img/voyager.jpg'), ship: pic('../img/starship.jpg'), sail: pic('../img/light-sail.jpg'), dish: pic('../img/listening.jpg'), mats: pic('../img/stromatolites.jpg') };
+const FACE = { fermi: pic('../img/people/fermi.jpg'), drake: pic('../img/people/drake.jpg'), hanson: pic('../img/people/hanson.jpg'), tarter: pic('../img/people/tarter.jpg'), einstein: pic('../img/people/einstein.jpg') };
+const area = (v, top = 0, bot = 1) => ({ x: v.x0, y: lerp(v.y0, v.y1, top), w: v.w, h: (v.y1 - v.y0) * (bot - top) });
+// on a large screen the spoken line is shown as a subtitle over the bottom of the picture: charts end above it (on a phone it sits elsewhere)
+const SUBH = (v) => v.ph ? 0 : 96;
+const above = (v) => ({ ...v, y1: v.y1 - SUBH(v), h: v.h - SUBH(v) });
+// a picture filling the band b, cropped to it and slowly drawing closer over the chapter, towards the point (fx, fy) of the picture;
+// dim darkens its lower part, so that a chart drawn over it reads
+function cover(im, b, t, o = {}) {
+  if (!im.naturalWidth) return;
+  const z = 1 + (CALM ? 0 : (o.push ?? .07) * ease(t / 12)), s = Math.max(b.w / im.naturalWidth, b.h / im.naturalHeight) * z;
+  const w = im.naturalWidth * s, h = im.naturalHeight * s, x = b.x + (b.w - w) * (o.fx ?? .5), y = b.y + (b.h - h) * (o.fy ?? .5);
+  g.save(); g.beginPath(); g.roundRect(b.x, b.y, b.w, b.h, 12 / ZOOM); g.clip(); g.drawImage(im, x, y, w, h);
+  if (o.dim) { const gr = g.createLinearGradient(0, b.y, 0, b.y + b.h); gr.addColorStop(0, 'rgba(4,6,12,0)'); gr.addColorStop(1 - o.dim, 'rgba(4,6,12,.1)'); gr.addColorStop(1, 'rgba(4,6,12,.94)'); g.fillStyle = gr; g.fillRect(b.x, b.y, b.w, b.h); }
+  g.restore();
+}
+// the scientist a chapter is about, in the top right corner of the picture, with name and years under it
+function portrait(v, im, name, sub, t) {
+  if (THUMB || !im.naturalWidth) return;
+  const k = ease((t - .5) / .8), s = v.ph ? 58 : 92, x = v.x1 - s - (v.ph ? 0 : 8), y = v.y0 + (v.ph ? 0 : 8);
+  g.save(); g.globalAlpha = k; g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = 16; g.beginPath(); g.roundRect(x, y, s, s, 10); g.fillStyle = '#0b0e16'; g.fill();
+  g.shadowBlur = 0; g.save(); g.clip(); g.drawImage(im, x, y, s, s); g.restore(); g.strokeStyle = 'rgba(244,239,230,.35)'; g.lineWidth = 1; g.stroke(); g.restore();
+  label(x + s, y + s + 17, name, sub, { align: 'right', size: v.ph ? 11 : 12.5, a: k });
+}
+
+// ---------------------------------------------------------------- story 7: where is everybody?
+// stars in the disc, each settled when a wave from one home world reaches it (j staggers them, so the front is ragged as it would be)
+const SETTLE = (() => { const R = rng(41), a = []; for (let i = 0; i < 1100; i++) { const r = .05 + Math.sqrt(R()) * .4, th = R() * TAU; a.push([Math.cos(th) * r, Math.sin(th) * r * .96, R()]); } return a; })();
+const settled = (t) => clamp((t - .8) / 6.5, 0, 1);
+function settle(v, t) {
+  sprites(); const sz = v.s * 1.04, cx = v.cx, cy = v.cy, rot = CALM ? 0 : t * .01, home = [.13, .2], k = settled(t), fade = 1 - ease((t - 8.4) / 1.6);
+  drawSprite(MW, cx, cy, sz, rot);
+  const at = (x, y) => [cx + (x * Math.cos(rot) - y * Math.sin(rot)) * sz, cy + (x * Math.sin(rot) + y * Math.cos(rot)) * sz];
+  if (fade > 0) {
+    g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(143,227,166,${.8 * fade})`;
+    for (const [x, y, j] of SETTLE) { if (Math.hypot(x - home[0], y - home[1]) / .72 + j * .05 > k) continue; const [X, Y] = at(x, y); g.fillRect(X - 1.3, Y - 1.3, 2.6, 2.6); }
+    g.restore();
+    const [hx, hy] = at(...home); glow(hx, hy, 18, [143, 227, 166], fade); disc(hx, hy, 2.5, '#eafff0');
+    if (k < .25) label(hx, hy - 16, 'One civilisation', 'spreading from star to star', { size: 12.5, color: '#8fe3a6', a: fade });
+  }
+  if (t > 8.6) label(cx, cy + sz * .5 + 4, 'What we actually see: no one', null, { size: 14, color: '#f4efe6', a: ease((t - 8.8) / 1) });
+}
+// the Drake equation, one row a term: the measured ones sit still, the unknown ones wander between the extremes people have argued for
+// (log10 ranges), and N, their product, swings with them
+const DRAKE = [['Stars born in the galaxy each year', 0, .85, 'a few'], ['Share of stars with planets', -.12, 0, 'most'], ['Habitable planets around each', -.43, -.22, 'about 0.4 to 0.6'],
+  ['Share where life starts', -6, 0, '?', '1 in a million', 'all'], ['Share where it grows intelligent', -6, 0, '?', '1 in a million', 'all'], ['Share that send signals', -2, 0, '?', '1 in 100', 'all'], ['Years they keep sending', 2, 8, '?', '100 years', '100 million']];
+function drakeLog(t) { let n = 0; DRAKE.forEach(([, lo, hi], i) => { const w = CALM ? .5 : .5 + .32 * Math.sin(t * (.5 + i * .17) + i * 2.1) + .18 * Math.sin(t * (1.3 + i * .11) + i); n += lerp(lo, hi, clamp(w, 0, 1)); }); return n; }
+function drakeRows(v, t) {
+  const x0 = v.x0 + 14, x1 = v.x1 - (v.ph ? 14 : 130), top = v.y0 + (v.ph ? 76 : 24), rh = (v.y1 - SUBH(v) - 70 - top) / DRAKE.length;
+  DRAKE.forEach(([name, lo, hi, val, a, b], i) => {
+    const y = top + (i + .7) * rh, open = val === '?', w = CALM ? .5 : .5 + .32 * Math.sin(t * (.5 + i * .17) + i * 2.1) + .18 * Math.sin(t * (1.3 + i * .11) + i);
+    const k = ease((t - .3 - i * .25) / .8); if (k <= 0) return;
+    label(x0, y - 10, name, null, { align: 'left', size: v.ph ? 11 : 12.5, a: k, color: '#c3beb2', w: 500 });
+    label(x1, y - 10, open ? 'unknown' : val, null, { align: 'right', size: v.ph ? 11 : 12.5, a: k, color: open ? '#8fe3a6' : '#ffd27a' });
+    line(x0, y, x1, y, `rgba(244,239,230,${.18 * k})`, 3);
+    if (open) { label(x0, y + 15, a, null, { align: 'left', size: 10.5, a: k * .7, color: '#8a877f', w: 400 }); label(x1, y + 15, b, null, { align: 'right', size: 10.5, a: k * .7, color: '#8a877f', w: 400 }); }
+    const px = lerp(x0, x1, open ? clamp(w, 0, 1) : .86), c = open ? [143, 227, 166] : [255, 210, 122];
+    if (!open) line(x0, y, px, y, rgba(c, .7 * k), 3);
+    glow(px, y, 12, c, .8 * k); disc(px, y, 4, rgba(mixc(c, WHITE, .5), k));
+  });
+  const n = drakeLog(t), say = n < 0 ? 'fewer than one: we would be alone' : fmt(Math.pow(10, n));
+  if (t > 2.2) label(v.cx, v.y1 - SUBH(v) - 30, 'Civilisations sending signals in the galaxy now', say, { size: v.ph ? 12 : 14, color: '#f4efe6', subColor: '#8fe3a6', a: ease((t - 2.2) / .8) });
+}
+// the Earth's 4.57 billion years as one bar, with life's milestones; nearly all of it single cells (dates in billions of years ago)
+const LIFE = [[4.57, 'The Earth forms', '4.57 billion years ago'], [3.7, 'Life', 'by 3.7 billion years ago'], [2.0, 'Complex cells', 'about 2 billion years ago'], [.6, 'Animals', 'about 600 million years ago'], [0, 'Us', '']];
+function lifeBar(v, t, y) {
+  const x0 = v.x0 + 24, x1 = v.x1 - 24, X = (ga) => lerp(x0, x1, 1 - ga / 4.57), k = ease((t - .8) / 5), now = lerp(4.57, 0, k);
+  line(x0, y, x1, y, 'rgba(244,239,230,.15)', 6); line(x0, y, X(now), y, 'rgba(244,239,230,.5)', 6);
+  if (now < 3.7) { line(X(3.7), y, X(Math.max(now, .6)), y, 'rgba(143,227,166,.85)', 6); if (now < 1.2) label((X(3.7) + X(.6)) / 2, y + 66, 'Almost all of it single cells: about 3 billion years', null, { size: v.ph ? 10.5 : 12, color: '#8fe3a6' }); }
+  LIFE.forEach(([ga, name, when], i) => { if (now > ga + .02) return; const x = X(ga), up = i % 2 === 0; disc(x, y, 4.5, '#ffd27a'); label(x, up ? y - 32 : y + 26, name, when, { size: v.ph ? 10.5 : 12, align: i === 0 ? 'left' : i === 4 ? 'right' : 'center', color: '#f4efe6' }); });
+}
+// the Great Filter: the steps from dead rock to settling other stars; we stand on radio. A wall shows where the filter might be: first behind us, then ahead
+const STEPS = ['Rock', 'Life', 'Complex cells', 'Animals', 'Tools', 'Radio: us', 'Other stars'];
+function stairs(v, t) {
+  const n = STEPS.length, x0 = v.x0 + (v.ph ? 6 : 20), sw = (v.w - (v.ph ? 12 : 40)) / n, yb = v.y1 - SUBH(v) - 46, sh = Math.min(sw * .75, (v.h - 150) / n);
+  g.beginPath(); g.moveTo(x0, yb); for (let i = 0; i < n; i++) { g.lineTo(x0 + (i + 1) * sw, yb - i * sh); if (i < n - 1) g.lineTo(x0 + (i + 1) * sw, yb - (i + 1) * sh); }
+  g.strokeStyle = 'rgba(244,239,230,.55)'; g.lineWidth = 2 / ZOOM; g.stroke();
+  STEPS.forEach((s, i) => label(x0 + i * sw + 6, yb - i * sh - 10, s, null, { align: 'left', size: v.ph ? 10 : 12.5, color: i === 5 ? '#ffd27a' : i === 6 ? '#8a877f' : '#f4efe6' }));
+  const c = ease((t - .5) / 3.5) * 5, ci = Math.floor(c), f = c - ci, px = x0 + (Math.min(c, 5) + .55) * sw, py = yb - (ci + ease(clamp(f * 3, 0, 1)) * (ci < 5 ? 1 : 0)) * sh - 5 - Math.sin(f * Math.PI) * 10;
+  glow(px, py, 14, [255, 210, 122], .9); disc(px, py, 4, '#fff');
+  // the wall marks a gap between two steps; what it would mean is written under the stairs, where nothing else is
+  const wall = (i, a, txt, sub) => { if (a <= 0) return; const x = x0 + (i + 1) * sw; line(x, yb - (i + 1) * sh - sh * .8, x, yb - i * sh + 2, `rgba(255,96,80,${.9 * a})`, 5); label(v.cx, yb + 26, txt, sub, { size: v.ph ? 12 : 14, color: '#ff8a78', a }); };
+  wall(1, ease((t - 4.3) / .8) * (1 - ease((t - 7.6) / .6)), 'The filter behind us? Then we are rare, and lucky', null);
+  wall(5, ease((t - 8.2) / .8), 'Or ahead of us? Then the silence is a warning', null);
+}
+// our radio bubble, about 100 light years after a century of broadcasting, first around the Sun and then within the whole galaxy
+function radioBubble(v, t) {
+  const rot = CALM ? 0 : t * .015, sun = [GX.SUN[0] * Math.cos(rot) - GX.SUN[1] * Math.sin(rot), GX.SUN[0] * Math.sin(rot) + GX.SUN[1] * Math.cos(rot)];
+  const k = ease((t - 4.2) / 4.5), cam = [lerp(sun[0], 0, k), lerp(sun[1], 0, k), lerpLog(520, 150000, k)];
+  const yr = lerp(1920, 2026, ease((t - .5) / 3.2)), r = yr - 1920, G = galaxies(v, t, cam, { sun: k < .15, dwarfs: k }), R = Math.max(r * G.s, 2.2);
+  g.beginPath(); g.arc(G.sp[0], G.sp[1], R, 0, TAU); g.fillStyle = 'rgba(143,227,166,.16)'; g.fill(); ring(G.sp[0], G.sp[1], R, 'rgba(143,227,166,.85)', 1.5);
+  if (k < .3) label(G.sp[0], G.sp[1] - R - 12, 'Radio from the Earth', `${fmt(r)} light years out, by ${Math.round(yr)}`, { size: 12.5, color: '#8fe3a6', a: 1 - ease(k / .3) });
+  if (k > .8) label(G.sp[0] + 10, G.sp[1] + 4, 'Our radio bubble, this big', null, { align: 'left', size: 12, color: '#8fe3a6', a: ease((k - .8) / .2) });
+}
+const S7 = {
+  pics: [FACE.fermi, FACE.drake, PIC.mats, FACE.hanson, PIC.dish, FACE.tarter], thumb: 0, thumbT: 6, id: 'where-is-everybody', title: 'Where is everybody?', short: 'Aliens', accent: '#8fe3a6',
+  blurb: 'Fermi\'s question, the Drake equation, the Rare Earth idea and the Great Filter: why the galaxy seems so quiet.',
+  chapters: [
+    { short: 'Fermi', title: 'Fermi\'s question',
+      text: 'In 1950, over lunch at Los Alamos, the physicist Enrico Fermi asked: "Where is everybody?" The galaxy\'s oldest stars are about three times the Sun\'s age. Even settlers hopping slowly from star to star could have crossed it in a few tens of millions of years, a short time by comparison. So why has no one come?',
+      facts: [['Fermi\'s question', '1950, Los Alamos'], ['The Milky Way', 'about 100,000 light years wide'], ['Crossing at 1% of light speed', 'about 10 million years, plus stops']],
+      src: 'Sources: Jones 1985, "Where is everybody?", Los Alamos report LA-10311-MS; Hart 1975, QJRAS 16:128. Portrait: US Department of Energy (public domain)', photo: true, dur: 12,
+      live: (t) => t < 8.4 ? `Time-lapse: ${fmt(settled(t) * 30)} million years` : '',
+      draw(v, t) { settle(v, t); portrait(v, FACE.fermi, 'Enrico Fermi', '1901–1954', t); } },
+    { short: 'Drake', title: 'The Drake equation',
+      text: 'In 1961 Frank Drake wrote down the steps between a star and a radio signal: how many stars are born, how many have planets that could hold water, and on how many of those life starts, grows intelligent and sends signals, and for how long. The first terms have now been measured. The rest are guesses, so the answer swings from fewer than one to millions.',
+      facts: [['Written', '1961, Green Bank, West Virginia'], ['Earth-sized planets where water could be liquid', 'about 0.4 to 0.6 per Sun-like star'], ['The last four terms', 'unknown']],
+      src: 'Sources: Drake 1961, Green Bank meeting; Bryson et al. 2021, AJ 161:36. Portrait: Raphael Perrino, CC BY 2.0', photo: true, dur: 13,
+      draw(v, t) { drakeRows(v, t); portrait(v, FACE.drake, 'Frank Drake', '1930–2022', t); } },
+    { short: 'Rare Earth', title: 'Rare Earth',
+      text: 'In 2000 Peter Ward and Donald Brownlee argued that simple life may be common but complex life rare. The Earth\'s own story is their case: life appeared early, yet for about three billion years almost all of it was single cells, and animals came only 600 million years ago. A large Moon, moving plates and a magnetic field may all have been needed.',
+      facts: [['Life on Earth', 'by about 3.7 billion years ago'], ['Complex cells', 'about 2 billion years ago'], ['Animals', 'about 600 million years ago']],
+      src: 'Sources: Ward & Brownlee 2000, Rare Earth: Why Complex Life Is Uncommon in the Universe; dates as in the atlas\'s Earth timeline. Picture: stromatolites on an early shore, an artist\'s impression made with ChatGPT', photo: true, dur: 13,
+      draw(v, t) { cover(PIC.mats, area(above(v), 0, .7), t, { dim: .4 }); lifeBar(v, t, lerp(v.y0, v.y1 - SUBH(v), .8)); } },
+    { short: 'Filter', title: 'The Great Filter',
+      text: 'Somewhere between dead rock and a civilisation that settles other stars, something may stop nearly everyone. The economist Robin Hanson called it the Great Filter. If it lies behind us, perhaps at the first living cell or the first complex one, we are rare and lucky. If it lies ahead, the silence is a warning.',
+      facts: [['Named', '1996, by Robin Hanson'], ['If it is behind us', 'we are rare'], ['If it is ahead', 'few last long enough to spread']],
+      src: 'Source: Hanson 1998, "The Great Filter: Are We Almost Past It?". Portrait: KatjaGrace, CC BY-SA 3.0', photo: true, dur: 13,
+      draw(v, t) { stairs(v, t); portrait(v, FACE.hanson, 'Robin Hanson', 'born 1959', t); } },
+    { short: 'Other answers', title: 'Other answers',
+      text: 'Perhaps civilisations are too far apart in time: one that sends signals for a few thousand years may overlap with no one. Perhaps crossing between stars is simply too hard. Perhaps they are keeping quiet, the "zoo hypothesis" of 1973. And our own signal is young: radio from the Earth has reached only about 100 light years, a speck in the galaxy.',
+      facts: [['Our radio bubble', 'about 100 light years'], ['The galaxy', 'about 100,000 light years'], ['The 1977 "Wow!" signal', 'never heard again']],
+      src: 'Sources: Ball 1973, Icarus 19:347; Ehman, Big Ear Radio Observatory, 15 August 1977', dur: 13,
+      draw(v, t) { radioBubble(v, t); } },
+    { short: 'Have we looked?', title: 'Have we really looked?',
+      text: 'Jill Tarter likened the search to looking for a needle in a cosmic haystack. In 2018 astronomers measured how much of that haystack has been searched: about a hot tub\'s worth of water out of all the Earth\'s oceans. Counting the uncertainty honestly, another 2018 study found we may well be alone in the galaxy. The question is still open.',
+      facts: [['Searched so far', 'a hot tub out of the oceans'], ['Chance we are alone in the galaxy', '53% to 99.6% (one 2018 estimate)'], ['Listening now', 'Breakthrough Listen, since 2016']],
+      src: 'Sources: Wright, Kanodia & Lubar 2018, AJ 156:260; Sandberg, Drexler & Ord 2018, arXiv:1806.02404. Portrait: Christopher Michel, CC BY-SA 4.0. Picture: a radio telescope at night, an artist\'s impression made with ChatGPT', photo: true, dur: 13,
+      draw(v, t) { cover(PIC.dish, area(v), t, { dim: .35 }); portrait(v, FACE.tarter, 'Jill Tarter', 'born 1944', t);
+        label(v.cx, v.y1 - SUBH(v) - 30, 'Searched so far: about a hot tub\'s worth', 'out of all the water in the Earth\'s oceans', { size: v.ph ? 13 : 17, color: '#8fe3a6', a: ease((t - 2) / 1) }); } },
+  ],
+};
+
+// ---------------------------------------------------------------- story 8: the road to Proxima b
+// 4.2465 light years (Gaia DR3) = 40.2 trillion km. Years at a steady speed: km / (km/h) / 8,766 hours a year
+const LY_PROX = 4.2465, KM_PROX = LY_PROX * 9.4607e12, yrsAt = (kmh) => KM_PROX / kmh / 8766;
+const fyears = (y) => y >= 1e6 ? `${+(y / 1e6).toPrecision(2)} million years` : y >= 1000 ? `${fmt(+y.toPrecision(2))} years` : `${+y.toPrecision(3)} years`;
+const TRIPS = { walk: ['Walking', '5 km/h', yrsAt(5)], car: ['A car', '100 km/h', yrsAt(100)], jet: ['A jet', '900 km/h', yrsAt(900)], voyager: ['Voyager 1', '17 km/s', yrsAt(17 * 3600)],
+  parker: ['Parker Solar Probe\'s top speed', '192 km/s', yrsAt(192 * 3600)], starshot: ['Starshot', 'a fifth of light speed', 20], light: ['Light', '', LY_PROX] };
+// travel times on a scale of powers of ten, from a year to a billion; each row grows in turn, and a human life is marked
+function timeLadder(v, t, b, rows, hl) {
+  const x0 = b.x + (v.ph ? 10 : 24), x1 = b.x + b.w - (v.ph ? 10 : 24), X = (y) => lerp(x0, x1, Math.log10(Math.max(y, 1)) / 9), rh = Math.min(46, (b.h - 60) / rows.length);
+  b = { ...b, y: b.y + Math.max(0, (b.h - 60 - rows.length * rh) / 2) }; const ay = b.y + 30 + rows.length * rh; // the rows and their scale, centred in the space
+  line(x0, ay, x1, ay, 'rgba(244,239,230,.35)');
+  ['1 year', '10', '100', '1,000', '10,000', '100,000', '1 million', '10 million', '100 million', '1 billion'].forEach((s, i) => { if (v.ph && i % 3) return; const x = lerp(x0, x1, i / 9); line(x, ay - 4, x, ay + 4, 'rgba(244,239,230,.35)'); label(x, ay + 18, s, null, { size: 10.5, color: '#8a877f', w: 400, align: i === 0 ? 'left' : i === 9 ? 'right' : 'center' }); });
+  const hx = X(73); line(hx, b.y + 4, hx, ay, 'rgba(255,210,122,.4)', 1, [3, 4]); label(hx + 5, b.y + 12, 'A human life', null, { align: 'left', size: 10.5, color: '#ffd27a', w: 500 });
+  rows.forEach((id, i) => {
+    const [name, speed, yrs] = TRIPS[id], k = ease((t - .6 - i * 1.1) / 1.2); if (k <= 0) return;
+    const y = b.y + 16 + (i + .6) * rh, xe = lerp(x0, X(yrs), k), on = !hl || hl === id, c = on ? [255, 176, 112] : [160, 156, 148];
+    line(x0, y, xe, y, rgba(c, on ? .85 : .45), v.ph ? 5 : 7); disc(xe, y, v.ph ? 3 : 4, rgba(mixc(c, WHITE, .5)));
+    const right = X(yrs) > (x0 + x1) / 2, txt = `${name}${speed ? ` (${speed})` : ''}: ${fyears(yrs)}`;
+    label(right ? xe : xe + 2, y - (v.ph ? 7 : 10), txt, null, { align: right ? 'right' : 'left', size: v.ph ? 10.5 : 12, color: on ? '#f4efe6' : '#a29e95', a: ease((k - .6) / .4) });
+  });
+}
+// two trips from the Sun towards Proxima, started at moments on the atlas's own timeline: how far each has got by 2026
+const JOURNEYS = [['A Voyager launched in 10,000 BCE, when this atlas\'s map begins', 12026 / TRIPS.voyager[2]], ['At Parker\'s top speed, launched as the Great Pyramid was built (about 2560 BCE)', 4586 / TRIPS.parker[2]]];
+function journeys(v, t, b) {
+  const x0 = b.x + (v.ph ? 8 : 24), x1 = b.x + b.w - (v.ph ? 8 : 24), rh = b.h / 2;
+  JOURNEYS.forEach(([txt, frac], i) => {
+    const y = b.y + rh * (i + .62), k = ease((t - 1 - i * 2.4) / 3); if (t < .6 + i * 2.4) return;
+    label(x0, y - 18, txt, null, { align: 'left', size: v.ph ? 10.5 : 12.5, color: '#c3beb2', w: 500 });
+    line(x0, y, x1, y, 'rgba(244,239,230,.18)', 4); line(x0, y, lerp(x0, x1, frac * k), y, 'rgba(255,176,112,.9)', 4);
+    disc(x0, y, 5, '#ffd27a'); star(x1, y, 4, C.M, t, 3); const sx = lerp(x0, x1, frac * k); glow(sx, y, 12, [255, 230, 190], .9); disc(sx, y, 3, '#fff');
+    if (k > .97) label(sx, y + 22, `2026: ${Math.round(frac * 100)}% of the way`, null, { size: v.ph ? 11 : 12.5, color: '#ffb070' });
+    if (i === 0) { label(x0, y + 22, 'Sun', null, { align: 'left', size: 11, color: '#8a877f' }); label(x1, y + 22, 'Proxima', null, { align: 'right', size: 11, color: '#8a877f' }); }
+  });
+}
+// near light speed a moving clock runs slow by γ = 1/√(1−β²); Earth counts distance/speed, the crew that divided by γ (cruising only)
+const RELS = [.5, .9, .99, .9999].map((b) => { const e = LY_PROX / b; return [b, e, e * Math.sqrt(1 - b * b)]; });
+const dur = (y) => y >= 1 ? `${y.toFixed(2)} years` : `${Math.round(y * 365.25)} days`;
+function clocks(v, t) {
+  const sp = CALM ? 9 : (t - .5) / 2.6, i = clamp(Math.floor(sp), 0, 3), cur = RELS[i], prev = RELS[Math.max(0, i - 1)], kk = i ? ease((sp - i) / .35) : 1; // each speed eases in from the last
+  const e = lerp(prev[1], cur[1], kk), c = lerpLog(prev[2], cur[2], kk);
+  const x0 = v.x0 + (v.ph ? 10 : 24), w = v.w - (v.ph ? 90 : 140), sc = w / 8.6, y1 = v.cy - 10, y2 = v.cy + 60;
+  label(x0, v.y0 + (v.ph ? 80 : 60), `${+(cur[0] * 100).toFixed(2)}% of light speed`, null, { align: 'left', size: v.ph ? 20 : 30, color: '#ffb070', w: 700 });
+  label(x0, y1 - 16, 'Time passing on the Earth', null, { align: 'left', size: 12.5, color: '#c3beb2', w: 500 }); line(x0, y1, x0 + e * sc, y1, 'rgba(244,239,230,.75)', 10); label(x0 + e * sc + 8, y1 + 4, dur(e), null, { align: 'left', size: 13 });
+  label(x0, y2 - 16, 'Time passing for the crew', null, { align: 'left', size: 12.5, color: '#c3beb2', w: 500 }); line(x0, y2, x0 + Math.max(c * sc, 2), y2, 'rgba(255,176,112,.95)', 10); label(x0 + Math.max(c * sc, 2) + 8, y2 + 4, dur(c), null, { align: 'left', size: 13, color: '#ffb070' });
+  const lx = x0 + LY_PROX * sc; line(lx, y1 - 30, lx, y2 + 20, 'rgba(255,210,122,.45)', 1, [3, 4]); label(lx, y2 + 36, 'Light: 4.25 years', null, { size: 11, color: '#ffd27a' });
+}
+// a ship at a steady 1 g (9.81 m/s² = 1.033 light years per year²) to the halfway point, then braking at 1 g: in Earth years T,
+// speed βc = aT/√(1+(aT)²), crew time asinh(aT)/a; half the trip is reached when cosh(aτ) = 1 + a·d/2
+const A1G = 9.81 * 31557600 / 299792458, TAU_H = Math.acosh(1 + A1G * LY_PROX / 2) / A1G, T_H = Math.sinh(A1G * TAU_H) / A1G;
+const beta1g = (T) => { const u = A1G * (T < T_H ? T : 2 * T_H - T); return u / Math.sqrt(1 + u * u); };
+const crew1g = (T) => T < T_H ? Math.asinh(A1G * T) / A1G : 2 * TAU_H - Math.asinh(A1G * (2 * T_H - T)) / A1G;
+const now1g = (t) => 2 * T_H * ease((t - .8) / 8);
+function speedChart(v, t, b) {
+  const x0 = b.x + (v.ph ? 30 : 56), x1 = b.x + b.w - (v.ph ? 10 : 24), yb = b.y + b.h - 24, yt = b.y + 22, X = (T) => lerp(x0, x1, T / (2 * T_H)), Y = (s) => lerp(yb, yt, s), now = now1g(t);
+  line(x0, yb, x1, yb, 'rgba(244,239,230,.35)'); line(x0, yb, x0, yt, 'rgba(244,239,230,.35)'); line(x0, Y(1), x1, Y(1), 'rgba(255,210,122,.45)', 1, [3, 4]);
+  label(x0 - 6, Y(1) + 4, 'light', null, { align: 'right', size: 10.5, color: '#ffd27a', w: 400 }); label(x0 - 6, Y(.5) + 4, '50%', null, { align: 'right', size: 10.5, color: '#8a877f', w: 400 });
+  for (let y = 0; y <= 5; y++) label(X(y), yb + 16, y ? `${y} yr` : 'Earth years: 0', null, { size: 10.5, color: '#8a877f', w: 400, align: y ? 'center' : 'left' });
+  g.beginPath(); for (let i = 0; i <= 120; i++) { const T = now * i / 120; i ? g.lineTo(X(T), Y(beta1g(T))) : g.moveTo(X(T), Y(beta1g(T))); } g.strokeStyle = '#ffb070'; g.lineWidth = 2.5 / ZOOM; g.stroke();
+  const px = X(now), py = Y(beta1g(now)); glow(px, py, 14, [255, 176, 112], .9); disc(px, py, 3.5, '#fff');
+  if (now > T_H) label(X(T_H), Y(beta1g(T_H)) - 12, 'Turn round and brake: 95% of light speed', null, { size: v.ph ? 10.5 : 12, color: '#f4efe6', a: ease((now - T_H) / .6) });
+}
+const S8 = {
+  pics: [PIC.proxima, PIC.voyager, FACE.einstein, PIC.ship, PIC.sail], thumb: 1, thumbT: 9, id: 'proxima', title: 'The road to Proxima b', short: 'Proxima b', accent: '#ffb070',
+  blurb: 'The nearest planet beyond the Sun\'s family, and how long it would really take to get there.',
+  chapters: [
+    { short: 'Proxima b', title: 'The nearest world',
+      text: 'Proxima b circles Proxima Centauri, the nearest star, 4.25 light years away. It is at least about as heavy as the Earth and lies where water could be liquid, though its red dwarf throws out fierce flares. Its year lasts 11 days. Shrink the Sun to a grapefruit in London and Proxima would be a cherry in Cairo.',
+      facts: [['Distance', '4.25 light years, 40 trillion km'], ['Its year', '11.2 days'], ['Found', '2016']],
+      src: 'Sources: Anglada-Escudé et al. 2016, Nature 536:437; Suárez Mascareño et al. 2020, A&A 639:A77. Picture: an artist\'s impression made with ChatGPT', photo: true, dur: 12,
+      draw(v, t) { cover(PIC.proxima, area(v), t, { fx: .62 }); } },
+    { short: 'By road and air', title: 'On foot, by car, by jet',
+      text: 'Distances this large are hard to feel, so try ordinary speeds. Walking without a break, the trip would take over 900 million years, longer than animals have existed. A car at motorway speed would need 46 million years; a passenger jet, about 5 million. The scale below counts years in powers of ten.',
+      facts: [['Walking, 5 km/h', 'about 920 million years'], ['Car, 100 km/h', 'about 46 million years'], ['Jet, 900 km/h', 'about 5 million years']],
+      src: 'Worked out from Proxima\'s distance: 4.25 light years, 40.2 trillion km (Gaia DR3)', dur: 12,
+      draw(v, t) { timeLadder(v, t, area(above(v), .08, 1), ['walk', 'car', 'jet']); } },
+    { short: 'Our probes', title: 'Our fastest probes',
+      text: 'Voyager 1, leaving the solar system at 17 km/s, would need about 75,000 years: 3,000 human generations. Had it set off in 10,000 BCE, when this atlas\'s map begins, it would be only a sixth of the way there today. The Parker Solar Probe has touched 192 km/s near the Sun; at that speed, a ship launched as the Great Pyramid was built would be two-thirds of the way.',
+      facts: [['Voyager 1, 17 km/s', 'about 75,000 years'], ['At Parker\'s top speed, 192 km/s', 'about 6,600 years'], ['A human generation', 'about 25 years']],
+      src: 'Sources: NASA/JPL Voyager mission; NASA, Parker Solar Probe\'s closest pass, 24 December 2024. Picture: Voyager 1, an artist\'s impression made with ChatGPT', photo: true, dur: 13,
+      draw(v, t) { const u = above(v); cover(PIC.voyager, area(u, 0, .52), t, { dim: .3, fx: .7, fy: .3 }); journeys(v, t, area(u, .55, 1)); } },
+    { short: 'Light speed', title: 'At the speed of light',
+      text: 'Light makes the trip in 4.25 years, about as long as a university degree. Nothing with mass can reach that speed, but coming close brings a strange gift: the faster you go, the slower your clock runs. At 99.99% of light speed the crew would feel a trip of about three weeks, while 4.25 years pass on the Earth.',
+      facts: [['Light', '4.25 years'], ['The crew\'s time at 99.99% of light speed', 'about 22 days'], ['A ship at light speed itself', 'impossible']],
+      src: 'Source: Einstein 1905, special relativity (time dilation); worked out for 4.25 light years at a steady speed. Portrait: Orren Jack Turner, 1947 (public domain)', photo: true, dur: 13,
+            draw(v, t) { clocks(v, t); portrait(v, FACE.einstein, 'Albert Einstein', '1879–1955', t); } },
+    { short: '1 g ship', title: 'A realistic fast ship',
+      text: 'A ship that pushes at 1 g, so the crew feels its normal weight, could speed up for half the trip, turn round and brake for the rest. It would peak at 95% of light speed. The crew would age 3.5 years while 5.9 years pass on the Earth. But one tonne at that speed carries about a third of a year of all the energy humanity uses, before counting any fuel.',
+      facts: [['The crew\'s time', '3.5 years'], ['The Earth\'s time', '5.9 years'], ['Energy for 1 tonne at top speed', 'a third of a year of world energy use']],
+      src: 'Worked out with the relativistic rocket equations for 1 g (9.81 m/s²); world energy use about 620 EJ in 2023 (Energy Institute, Statistical Review of World Energy 2024). Picture: an artist\'s impression made with ChatGPT', photo: true, dur: 13,
+      live: (t) => { const T = now1g(t); return `Earth: ${T.toFixed(1)} years · crew: ${crew1g(T).toFixed(1)} years · ${Math.round(beta1g(T) * 100)}% of light speed`; },
+      draw(v, t) { const u = above(v); cover(PIC.ship, area(u, 0, .5), t, { dim: .3, fx: .7, fy: .35 }); speedChart(v, t, area(u, .54, 1)); } },
+    { short: 'Starshot', title: 'The plan on paper',
+      text: 'Breakthrough Starshot, announced in 2016, would send no crew at all. Lasers on the ground would push chips weighing a gram, on sails a few metres wide, to a fifth of light speed. They would arrive in about 20 years, and their pictures would take 4.25 years to come home: the whole round trip within one working life. It is still only a design.',
+      facts: [['Speed', 'a fifth of light speed'], ['Arrival', 'about 20 years after launch'], ['Pictures home', '4.25 years later']],
+      src: 'Source: Breakthrough Initiatives, Breakthrough Starshot (announced 12 April 2016). Picture: an artist\'s impression made with ChatGPT', photo: true, dur: 14,
+      draw(v, t) { const u = above(v); cover(PIC.sail, area(u, 0, v.ph ? .42 : .45), t, { dim: .3, fx: .6 }); timeLadder(v, t, area(u, v.ph ? .44 : .47, 1), v.ph ? ['voyager', 'parker', 'starshot', 'light'] : ['jet', 'voyager', 'parker', 'starshot', 'light'], 'starshot'); } },
+  ],
+};
+STORIES.push(S3, S4, S5, S6, S7, S8);
 
 // ---------------------------------------------------------------- the page: picker, chapters, dock, playback
 const FADE = .9;
@@ -977,7 +1213,7 @@ function openStory(s, i) {
   const same = cur === s;
   if (same && i === ci) return;
   loadLater();
-  if (!same) { cur = s; prevCh = null; buildDock(); narStory(s); }
+  if (!same) { cur = s; prevCh = null; buildDock(); narStory(s); for (const im of s.pics || []) if (!im.src) im.src = im.dataset.src; }
   else if (!CALM) {
     if (prevCh && fadeT < 1) {
       // A quick second chapter change should start from the image the reader can actually see.

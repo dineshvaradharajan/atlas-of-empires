@@ -76,8 +76,8 @@ for (const [dir, pre] of [[ED, ""], [join(ED, "stories"), "story-"]]) if (exists
 // giant planets, under a dark caption in the film's own colours. Their pages are hand-written; tools/deploy.sh adds each picture's fingerprint.
 items.push({ sec: "universe", id: "universe", page: "universe/", hash: "9", style: "space", kicker: "The universe · artist's impression", title: "Before the Earth",
   line: "From the Big Bang to the birth of the Earth: 9.2 billion years in ten animated scenes, each with its sources.", yrs: "13.8–4.57", unit: "billion years ago" });
-items.push({ sec: "universe", id: "stories", page: "universe/stories/", hash: "planets/2", style: "space", wait: 3000, kicker: "The universe · six animated stories", title: "How big, how near, how many",
-  line: "The Earth beside the other planets, the Sun beside other stars, the nearest stars and galaxies, how big the universe is, and the planets of other stars." });
+items.push({ sec: "universe", id: "stories", page: "universe/stories/", hash: "planets/2", style: "space", wait: 3000, kicker: "The universe · eight animated stories", title: "How big, how near, how many",
+  line: "Planets, stars, galaxies, exoplanets, the silence of the galaxy and the road to Proxima b." });
 let todo = items.filter((it) => !ONLY.length || ONLY.includes(it.sec));
 if (!SAMPLE && !process.argv.includes("--force")) todo = todo.filter((it) => !existsSync(join(OUT, it.sec, `${it.id}.jpg`))); // a run that stopped picks up where it left off
 const [SH, OF] = arg("--shard", "1/1").split("/").map(Number); // --shard 2/3: every third page, from the second, to run three at once
